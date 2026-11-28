@@ -27,7 +27,8 @@ namespace NmeaLogViewer {
         NmeaCntr _cntrs = new NmeaCntr();
         List<RegexOption> _rgxs = new List<RegexOption>();
         
-        
+        private string _filePathLastSave = "";
+        private string _fileNameLogLast = "";
         BackgroundWorker bgwrk1 = new BackgroundWorker();
         
         public MainForm() {
@@ -35,26 +36,44 @@ namespace NmeaLogViewer {
             prgBr1.Maximum = 10000;
             bgwrk1.DoWork += bgwrk1_DoWork;
             bgwrk1.ProgressChanged += bgwrk1_ProgressChanged;
+            
+            _rgxs = ProcessRegexes( rtbRegexes.Text );
         }
         
-        private void writeStatus(string strStatus, bool clear = true) {
+        private void writeStatus(string strStatusShort, string strStatus, bool clear = true) {
             if ( clear ) { rtbStatus.Text = ""; }
             
             rtbStatus.Text += strStatus;
             rtbStatus.SelectionStart = rtbStatus.Text.Length;
             rtbStatus.ScrollToCaret();
+            tlLblStatus.Text = strStatusShort;
         }
         
         void BtnLoadlogClick ( object sender, EventArgs e ) {
             _cntrs = new NmeaCntr();
+            btnParseLog.Enabled = false;
+            tlNewView.Enabled = false;
+            
+            tlExportNmeaLog.Enabled = false;
+            tlExportAsCsv.Enabled = false;
+            
             if ( _lines != null ) { _lines.Clear(); }
             
-            if ( txtBxLogFilename.Text.Length <= 0 ) {
-                writeStatus( "Empty file path!\r\n", clear: false );
+            string filePathLogInput  =txtBxLogFilename.Text;
+            if ( filePathLogInput.Length <= 0 ) {
+                writeStatus( "Error", "Empty file path!\r\n", clear: false );
                 return;
             }
             
-            _lines = ParseLogFile(txtBxLogFilename.Text, ref _cntrs);
+            if ( File.Exists(filePathLogInput) ) {
+                if ( _filePathLastSave == "" ) {
+                    FileInfo fileInfo = new FileInfo(filePathLogInput);
+                    _filePathLastSave = fileInfo.Directory.FullName;
+                    _fileNameLogLast = fileInfo.Name;
+                }
+            }
+            
+            _lines = ParseLogFile(filePathLogInput, ref _cntrs);
             
             Dictionary<string, int> counts = new Dictionary<string, int>();
             int count = 0;
@@ -66,33 +85,93 @@ namespace NmeaLogViewer {
                 }
             }
             
+            btnParseLog.Enabled = true;
+            tlExportNmeaLog.Enabled = true;
+            
             string strStatus = "";
             foreach ( KeyValuePair<string, int> item in counts ) {
                 strStatus += string.Format( "{0}: {1}\r\n", item.Key, item.Value );
             }
-            writeStatus( "===== Nme counts =====\r\n", clear: false );
-            writeStatus( strStatus, clear: false );
+            writeStatus( "Log loaded successfully", "===== Nme counts =====\r\n" + strStatus, clear: false );
         }
         
-        void BtnNewViewClick ( object sender, EventArgs e ) {
+        
+        void TlExportNmeaLogClick(object sender, EventArgs e) {
+            using( SaveFileDialog sfd = new SaveFileDialog() ) {
+                sfd.Filter = "Log file|*.log|Text file|*.txt|All files|*.*";
+                if ( _filePathLastSave != "" ) {
+                    sfd.InitialDirectory = _filePathLastSave;
+                }
+                
+                string suggestedFileName = "";
+                if ( _fileNameLogLast.Length > 0 ) {
+                    int idxDotExtension = Math.Min( _fileNameLogLast.LastIndexOf('.'), _fileNameLogLast.Length );
+                    suggestedFileName = _fileNameLogLast.Substring( 0, idxDotExtension ) + "_correctNmea";
+                    sfd.FileName = suggestedFileName;
+                }
+                
+                if ( sfd.ShowDialog() == DialogResult.OK ) {
+                    /* Save file */
+                    string filePath = sfd.FileName;
+                    try {
+                        using (StreamWriter sw = new StreamWriter(filePath, false, Encoding.UTF8)) {
+                            foreach( NmeaLine line in _lines ) {
+                                if ( !line.CorrectNmea ) { continue; }
+                                sw.Write( line.Nmea );
+                            }
+                        }
+                        writeStatus( "Saved to file NMEA successfully",
+                                    "Saved to file NMEA successfully\r\nOutput file: " + filePath + "\r\n", clear: false );
+                    } catch (Exception ex) {
+                        writeStatus( "Save to file NMEA failed", "Error during saving to file:\n" + ex.Message, clear: false );
+                    }
+                }
+            }
+        }
+        
+        void TlExportAsCsvClick(object sender, EventArgs e) {
+            try {
+                SaveCsvFileDialog sfdCsv = new SaveCsvFileDialog(txtBxLogFilename.Text);
+                sfdCsv.BindRegexes( ref _rgxs, _cntrLines );
+                sfdCsv.RequestRegexes += saveCsvFileDialog_RequestRegexes;
+                if ( sfdCsv.ShowDialog() == DialogResult.OK ) {
+                    writeStatus( "Saved to file successfully",
+                                "Saved to CSV file successfully\r\nOutput file: ..." + "\r\n", clear: false );
+                }
+            } catch (Exception ex) {
+                writeStatus( "Save to CSV file failed", "Error during saving to file:\n" + ex.Message, clear: false );
+            }
+        }
+        
+        void TlNewViewClick(object sender, EventArgs e) {
+            CreateNewView();
+        }
+        
+        void CreateNewView() {
             LogView logViewWindow = new LogView(txtBxLogFilename.Text);
             logViewWindow.BindRegexes( ref _rgxs, _cntrLines );
             logViewWindow.Show();
             logViewWindow.RequestRegexes += logViewWindow_RequestRegexes;
         }
 
+        void saveCsvFileDialog_RequestRegexes(SaveCsvFileDialog sender) {
+            if ( sender != null ) {
+                sender.BindRegexes( ref _rgxs, _lines.Count );
+            }
+        }
+        
         void logViewWindow_RequestRegexes(LogView sender) {
             if ( sender != null ) {
                 sender.BindRegexes( ref _rgxs, _lines.Count );
             }
         }
+        
         void RtbRegexesTextChanged ( object sender, EventArgs e ) {
             _rgxs = ProcessRegexes( rtbRegexes.Text );
         }
         
         void BtnParseLogClick ( object sender, EventArgs e ) {
             ProcessLogfileWithRegexs( ref _lines, ref _rgxs );
-//            bgwrk1.RunWorkerAsync();
         }
         
         void TxtBxLogFilenameDragEnter ( object sender, DragEventArgs e ) {
@@ -127,7 +206,7 @@ namespace NmeaLogViewer {
                         default: break;
                     }
                     strErr += "\r\n";
-                    writeStatus( strErr, clear: false );
+                    writeStatus( "Error during regex processing", strErr, clear: false );
                 } else {
                     rgxs.Add( rgo );
                 }
@@ -155,6 +234,7 @@ namespace NmeaLogViewer {
                     } catch {}
                 }
                 trvw.Nodes.Add( node );
+                node.Expand();
             }
         }
         
@@ -182,12 +262,12 @@ namespace NmeaLogViewer {
             Stopwatch sw = new Stopwatch();
             sw.Start();
             int cntrLines = (int)CountLinesInFile(filePath);
-            writeStatus( "Found lines: " + cntrLines + ".\r\n" );
+            writeStatus( "Log loaded successfully", "Found lines: " + cntrLines + ".\r\n" );
             rtbStatus.Update();
             
             List<NmeaLine> lines = new List<NmeaLine>(cntrLines);
             if ( !File.Exists( filePath ) ) {
-                writeStatus( "File doe snot exists!\r\n" );
+                writeStatus( "Error", "File doe snot exists!\r\n" );
                 return lines;
             }
             
@@ -249,7 +329,6 @@ namespace NmeaLogViewer {
                     if ( progress != progressLast ) {
                         progressLast = (int)progress;
                         prgBr1.Value = (int)progress;
-    //                    bgwrk1.ReportProgress( progress );
                     }
                 }
             }
@@ -278,7 +357,7 @@ namespace NmeaLogViewer {
                 "  Missing CHK: " + cntrs.MissingChk + ".\r\n" +
                 "    Read time: " + strTElapsed + ".\r\n";
             
-            writeStatus( strStatus, clear: false );
+            writeStatus( "Log loaded successfully", strStatus, clear: false );
             return lines;
         }
         
@@ -362,8 +441,11 @@ namespace NmeaLogViewer {
                                 ts.Minutes,
                                 ts.Seconds,
                                 ts.Milliseconds);
-            writeStatus( "Proceeded in time: " + strTElapsed + ".\r\n", clear: false );
+            writeStatus( "Log processed successfully", "Proceeded in time: " + strTElapsed + ".\r\n", clear: false );
             FillTreeViewWithRegexes( ref trVwData, ref rgxs );
+            
+            tlNewView.Enabled = true;
+            tlExportAsCsv.Enabled = true;
         }
         
         private void bgwrk1_DoWork ( object sender, DoWorkEventArgs e ) {
@@ -375,8 +457,6 @@ namespace NmeaLogViewer {
         private void bgwrk1_ProgressChanged ( object sender, ProgressChangedEventArgs e ) {
             prgBr1.Value = e.ProgressPercentage;
         }
-
-
         
     }
 }

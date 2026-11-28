@@ -15,6 +15,7 @@ using System.Windows.Forms;
 
 
 namespace NmeaLogViewer {
+    
     /// <summary>
     /// Description of LogView.
     /// </summary>
@@ -216,9 +217,8 @@ namespace NmeaLogViewer {
                 TryAddDataWhenChecked( ref nodeChild, ref isFirstPlot );
             }
             
+            /* Resume layouts forces to RefreshPlots by changing its sizes */
             pCharts.ResumeLayout();
-            
-            RefreshPlots();
         }
         
         private void AddNewPlot( ref List<float> dataX, ref List<float> dataY, ref bool isFirstPlot, string plotTitle = "" ) {
@@ -229,7 +229,7 @@ namespace NmeaLogViewer {
             if ( dataY.Count <= 0 ) { return; }
             
             VisBox.Plot plot = new VisBox.Plot();
-            VisBox.Series s1 = new VisBox.Series( ref dataX, ref dataY, new VisBox.Marker(Color.Red, ' '), new Pen( Color.Blue ) );
+            VisBox.Series s1 = new VisBox.Series( ref dataX, ref dataY, new VisBox.Marker(Color.Red, ' '), new Pen( Color.RoyalBlue ) );
             s1.Marker.Symbol = chkBxShowMarker.Checked ? '+' : ' ';
             
             plot.Title = plotTitle;
@@ -239,15 +239,15 @@ namespace NmeaLogViewer {
             
             plot.gridY.Format       = "0.0000";
             plot.gridY.ShowLables   = true;
+            plot.gridY.LabelColor   = Color.DarkMagenta;
+            plot.gridY.LineColor    = Color.SlateGray;
             plot.gridY.Autoscale    = true;
-//            plot.AxisLimitsY.Autoscale = true;
             
-            if ( isFirstPlot ) {
-                isFirstPlot = false;
-                plot.gridX.GridOn           = true;
-                plot.gridX.ShowLables       = true;
-                plot.gridX.Format           = "0";
-            }
+
+            isFirstPlot = false;
+            plot.gridX.GridOn           = true;
+            plot.gridX.ShowLables       = true;
+            plot.gridX.Format           = "0";
             
             plot.gridXminor.GridOn      = true;
             plot.gridXminor.ShowLables  = false;

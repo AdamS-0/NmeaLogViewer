@@ -55,12 +55,12 @@ namespace NmeaLogViewer
         {
             this.grpBxDataSelector = new System.Windows.Forms.GroupBox();
             this.trVwData = new System.Windows.Forms.TreeView();
+            this.btnShowData = new System.Windows.Forms.Button();
+            this.btnSyncData = new System.Windows.Forms.Button();
             this.grpBxOptions = new System.Windows.Forms.GroupBox();
             this.hScrlBrView = new System.Windows.Forms.HScrollBar();
             this.panel3 = new System.Windows.Forms.Panel();
             this.chkBxShowMarker = new System.Windows.Forms.CheckBox();
-            this.btnShowData = new System.Windows.Forms.Button();
-            this.btnSyncData = new System.Windows.Forms.Button();
             this.panel2 = new System.Windows.Forms.Panel();
             this.lblLogStop = new System.Windows.Forms.Label();
             this.nudLineStop = new System.Windows.Forms.NumericUpDown();
@@ -103,6 +103,28 @@ namespace NmeaLogViewer
             this.trVwData.TabIndex = 0;
             this.trVwData.AfterCheck += new System.Windows.Forms.TreeViewEventHandler(this.TrVwDataAfterCheck);
             this.trVwData.AfterSelect += new System.Windows.Forms.TreeViewEventHandler(this.TrVwDataAfterSelect);
+            // 
+            // btnShowData
+            // 
+            this.btnShowData.Dock = System.Windows.Forms.DockStyle.Top;
+            this.btnShowData.Location = new System.Drawing.Point(3, 39);
+            this.btnShowData.Name = "btnShowData";
+            this.btnShowData.Size = new System.Drawing.Size(104, 23);
+            this.btnShowData.TabIndex = 5;
+            this.btnShowData.Text = "Show data";
+            this.btnShowData.UseVisualStyleBackColor = true;
+            this.btnShowData.Click += new System.EventHandler(this.BtnRefreshClick);
+            // 
+            // btnSyncData
+            // 
+            this.btnSyncData.Dock = System.Windows.Forms.DockStyle.Top;
+            this.btnSyncData.Location = new System.Drawing.Point(3, 16);
+            this.btnSyncData.Name = "btnSyncData";
+            this.btnSyncData.Size = new System.Drawing.Size(104, 23);
+            this.btnSyncData.TabIndex = 6;
+            this.btnSyncData.Text = "Sync data";
+            this.btnSyncData.UseVisualStyleBackColor = false;
+            this.btnSyncData.Click += new System.EventHandler(this.BtnSyncDataClick);
             // 
             // grpBxOptions
             // 
@@ -147,28 +169,6 @@ namespace NmeaLogViewer
             this.chkBxShowMarker.Text = "Markers";
             this.chkBxShowMarker.UseVisualStyleBackColor = true;
             this.chkBxShowMarker.CheckedChanged += new System.EventHandler(this.ChkBxShowMarkerCheckedChanged);
-            // 
-            // btnShowData
-            // 
-            this.btnShowData.Dock = System.Windows.Forms.DockStyle.Top;
-            this.btnShowData.Location = new System.Drawing.Point(3, 39);
-            this.btnShowData.Name = "btnShowData";
-            this.btnShowData.Size = new System.Drawing.Size(104, 23);
-            this.btnShowData.TabIndex = 5;
-            this.btnShowData.Text = "Show data";
-            this.btnShowData.UseVisualStyleBackColor = true;
-            this.btnShowData.Click += new System.EventHandler(this.BtnRefreshClick);
-            // 
-            // btnSyncData
-            // 
-            this.btnSyncData.Dock = System.Windows.Forms.DockStyle.Top;
-            this.btnSyncData.Location = new System.Drawing.Point(3, 16);
-            this.btnSyncData.Name = "btnSyncData";
-            this.btnSyncData.Size = new System.Drawing.Size(104, 23);
-            this.btnSyncData.TabIndex = 6;
-            this.btnSyncData.Text = "Sync data";
-            this.btnSyncData.UseVisualStyleBackColor = true;
-            this.btnSyncData.Click += new System.EventHandler(this.BtnSyncDataClick);
             // 
             // panel2
             // 

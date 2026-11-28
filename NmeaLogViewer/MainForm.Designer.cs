@@ -19,7 +19,6 @@ namespace NmeaLogViewer
         private System.Windows.Forms.Panel panel1;
         private System.Windows.Forms.TextBox txtBxLogFilename;
         private System.Windows.Forms.Label lblLogfile;
-        private System.Windows.Forms.Button btnNewView;
         private System.Windows.Forms.Button btnLoadlog;
         private System.Windows.Forms.GroupBox grpBxRgxs;
         private System.Windows.Forms.Splitter splitter1;
@@ -29,10 +28,20 @@ namespace NmeaLogViewer
         private System.Windows.Forms.Splitter splitter2;
         private System.Windows.Forms.RichTextBox rtbRegexes;
         private System.Windows.Forms.Button btnParseLog;
-        private System.Windows.Forms.ProgressBar prgBr1;
+        private System.Windows.Forms.ToolStripProgressBar prgBr1;
         private System.Windows.Forms.RichTextBox rtbStatus;
         private System.Windows.Forms.ToolTip toolTip1;
         private System.Windows.Forms.CheckBox chkBxSkipNmeaCheck;
+        private System.Windows.Forms.ToolStrip toolStrip1;
+        private System.Windows.Forms.StatusStrip statusStrip1;
+        private System.Windows.Forms.ToolStripDropDownButton tlExport;
+        private System.Windows.Forms.ToolStripDropDownButton tlView;
+        private System.Windows.Forms.ToolStripMenuItem tlNewView;
+        private System.Windows.Forms.ToolStripMenuItem tlExportNmeaLog;
+        private System.Windows.Forms.ToolStripMenuItem tlExportAsCsv;
+        private System.Windows.Forms.ToolStripSeparator toolStripSeparator1;
+        private System.Windows.Forms.ToolStripStatusLabel tlLblStatus;
+        private System.Windows.Forms.ToolStripStatusLabel tlStatusFiller;
         
         /// <summary>
         /// Disposes resources used by the form.
@@ -58,16 +67,14 @@ namespace NmeaLogViewer
             this.components = new System.ComponentModel.Container();
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(MainForm));
             this.grpBxInput = new System.Windows.Forms.GroupBox();
-            this.chkBxSkipNmeaCheck = new System.Windows.Forms.CheckBox();
-            this.btnNewView = new System.Windows.Forms.Button();
             this.btnParseLog = new System.Windows.Forms.Button();
             this.btnLoadlog = new System.Windows.Forms.Button();
+            this.chkBxSkipNmeaCheck = new System.Windows.Forms.CheckBox();
             this.panel1 = new System.Windows.Forms.Panel();
             this.txtBxLogFilename = new System.Windows.Forms.TextBox();
             this.lblLogfile = new System.Windows.Forms.Label();
             this.grpBxStats = new System.Windows.Forms.GroupBox();
             this.rtbStatus = new System.Windows.Forms.RichTextBox();
-            this.prgBr1 = new System.Windows.Forms.ProgressBar();
             this.grpBxRgxs = new System.Windows.Forms.GroupBox();
             this.rtbRegexes = new System.Windows.Forms.RichTextBox();
             this.splitter1 = new System.Windows.Forms.Splitter();
@@ -76,56 +83,50 @@ namespace NmeaLogViewer
             this.panel2 = new System.Windows.Forms.Panel();
             this.splitter2 = new System.Windows.Forms.Splitter();
             this.toolTip1 = new System.Windows.Forms.ToolTip(this.components);
+            this.toolStrip1 = new System.Windows.Forms.ToolStrip();
+            this.tlExport = new System.Windows.Forms.ToolStripDropDownButton();
+            this.tlExportNmeaLog = new System.Windows.Forms.ToolStripMenuItem();
+            this.tlExportAsCsv = new System.Windows.Forms.ToolStripMenuItem();
+            this.tlView = new System.Windows.Forms.ToolStripDropDownButton();
+            this.tlNewView = new System.Windows.Forms.ToolStripMenuItem();
+            this.toolStripSeparator1 = new System.Windows.Forms.ToolStripSeparator();
+            this.statusStrip1 = new System.Windows.Forms.StatusStrip();
+            this.tlLblStatus = new System.Windows.Forms.ToolStripStatusLabel();
+            this.tlStatusFiller = new System.Windows.Forms.ToolStripStatusLabel();
+            this.prgBr1 = new System.Windows.Forms.ToolStripProgressBar();
             this.grpBxInput.SuspendLayout();
             this.panel1.SuspendLayout();
             this.grpBxStats.SuspendLayout();
             this.grpBxRgxs.SuspendLayout();
             this.grpBxDataSelector.SuspendLayout();
             this.panel2.SuspendLayout();
+            this.toolStrip1.SuspendLayout();
+            this.statusStrip1.SuspendLayout();
             this.SuspendLayout();
             // 
             // grpBxInput
             // 
-            this.grpBxInput.Controls.Add(this.chkBxSkipNmeaCheck);
-            this.grpBxInput.Controls.Add(this.btnNewView);
             this.grpBxInput.Controls.Add(this.btnParseLog);
             this.grpBxInput.Controls.Add(this.btnLoadlog);
+            this.grpBxInput.Controls.Add(this.chkBxSkipNmeaCheck);
             this.grpBxInput.Controls.Add(this.panel1);
             this.grpBxInput.Dock = System.Windows.Forms.DockStyle.Top;
-            this.grpBxInput.Location = new System.Drawing.Point(3, 3);
+            this.grpBxInput.Location = new System.Drawing.Point(3, 28);
             this.grpBxInput.Name = "grpBxInput";
             this.grpBxInput.Size = new System.Drawing.Size(378, 69);
             this.grpBxInput.TabIndex = 0;
             this.grpBxInput.TabStop = false;
             this.grpBxInput.Text = "Log";
             // 
-            // chkBxSkipNmeaCheck
-            // 
-            this.chkBxSkipNmeaCheck.Location = new System.Drawing.Point(234, 42);
-            this.chkBxSkipNmeaCheck.Name = "chkBxSkipNmeaCheck";
-            this.chkBxSkipNmeaCheck.Size = new System.Drawing.Size(114, 24);
-            this.chkBxSkipNmeaCheck.TabIndex = 4;
-            this.chkBxSkipNmeaCheck.Text = "Skip NMEA check";
-            this.chkBxSkipNmeaCheck.UseVisualStyleBackColor = true;
-            // 
-            // btnNewView
-            // 
-            this.btnNewView.Dock = System.Windows.Forms.DockStyle.Left;
-            this.btnNewView.Location = new System.Drawing.Point(153, 41);
-            this.btnNewView.Name = "btnNewView";
-            this.btnNewView.Size = new System.Drawing.Size(75, 25);
-            this.btnNewView.TabIndex = 2;
-            this.btnNewView.Text = "New view";
-            this.toolTip1.SetToolTip(this.btnNewView, "Open new LogView with decoded by regexes datasets");
-            this.btnNewView.UseVisualStyleBackColor = true;
-            this.btnNewView.Click += new System.EventHandler(this.BtnNewViewClick);
-            // 
             // btnParseLog
             // 
+            this.btnParseLog.AutoSize = true;
+            this.btnParseLog.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.btnParseLog.Dock = System.Windows.Forms.DockStyle.Left;
-            this.btnParseLog.Location = new System.Drawing.Point(78, 41);
+            this.btnParseLog.Enabled = false;
+            this.btnParseLog.Location = new System.Drawing.Point(175, 41);
             this.btnParseLog.Name = "btnParseLog";
-            this.btnParseLog.Size = new System.Drawing.Size(75, 25);
+            this.btnParseLog.Size = new System.Drawing.Size(61, 25);
             this.btnParseLog.TabIndex = 3;
             this.btnParseLog.Text = "Parse log";
             this.toolTip1.SetToolTip(this.btnParseLog, "Process previously Loaded log file.\r\nWill use list of regexes");
@@ -134,15 +135,28 @@ namespace NmeaLogViewer
             // 
             // btnLoadlog
             // 
+            this.btnLoadlog.AutoSize = true;
+            this.btnLoadlog.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.btnLoadlog.Dock = System.Windows.Forms.DockStyle.Left;
-            this.btnLoadlog.Location = new System.Drawing.Point(3, 41);
+            this.btnLoadlog.Location = new System.Drawing.Point(117, 41);
             this.btnLoadlog.Name = "btnLoadlog";
-            this.btnLoadlog.Size = new System.Drawing.Size(75, 25);
+            this.btnLoadlog.Size = new System.Drawing.Size(58, 25);
             this.btnLoadlog.TabIndex = 1;
             this.btnLoadlog.Text = "Load log";
             this.toolTip1.SetToolTip(this.btnLoadlog, "Load log file and get only correct NMEA messages. Just a first step");
             this.btnLoadlog.UseVisualStyleBackColor = true;
             this.btnLoadlog.Click += new System.EventHandler(this.BtnLoadlogClick);
+            // 
+            // chkBxSkipNmeaCheck
+            // 
+            this.chkBxSkipNmeaCheck.AutoSize = true;
+            this.chkBxSkipNmeaCheck.Dock = System.Windows.Forms.DockStyle.Left;
+            this.chkBxSkipNmeaCheck.Location = new System.Drawing.Point(3, 41);
+            this.chkBxSkipNmeaCheck.Name = "chkBxSkipNmeaCheck";
+            this.chkBxSkipNmeaCheck.Size = new System.Drawing.Size(114, 25);
+            this.chkBxSkipNmeaCheck.TabIndex = 4;
+            this.chkBxSkipNmeaCheck.Text = "Skip NMEA check";
+            this.chkBxSkipNmeaCheck.UseVisualStyleBackColor = true;
             // 
             // panel1
             // 
@@ -180,14 +194,13 @@ namespace NmeaLogViewer
             // grpBxStats
             // 
             this.grpBxStats.Controls.Add(this.rtbStatus);
-            this.grpBxStats.Controls.Add(this.prgBr1);
             this.grpBxStats.Dock = System.Windows.Forms.DockStyle.Bottom;
-            this.grpBxStats.Location = new System.Drawing.Point(3, 264);
+            this.grpBxStats.Location = new System.Drawing.Point(3, 278);
             this.grpBxStats.Name = "grpBxStats";
-            this.grpBxStats.Size = new System.Drawing.Size(378, 162);
+            this.grpBxStats.Size = new System.Drawing.Size(378, 126);
             this.grpBxStats.TabIndex = 1;
             this.grpBxStats.TabStop = false;
-            this.grpBxStats.Text = "Status";
+            this.grpBxStats.Text = "Status output";
             // 
             // rtbStatus
             // 
@@ -195,19 +208,11 @@ namespace NmeaLogViewer
             this.rtbStatus.BorderStyle = System.Windows.Forms.BorderStyle.None;
             this.rtbStatus.Dock = System.Windows.Forms.DockStyle.Fill;
             this.rtbStatus.Font = new System.Drawing.Font("Consolas", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(238)));
-            this.rtbStatus.Location = new System.Drawing.Point(3, 39);
+            this.rtbStatus.Location = new System.Drawing.Point(3, 16);
             this.rtbStatus.Name = "rtbStatus";
-            this.rtbStatus.Size = new System.Drawing.Size(372, 120);
+            this.rtbStatus.Size = new System.Drawing.Size(372, 107);
             this.rtbStatus.TabIndex = 2;
             this.rtbStatus.Text = "";
-            // 
-            // prgBr1
-            // 
-            this.prgBr1.Dock = System.Windows.Forms.DockStyle.Top;
-            this.prgBr1.Location = new System.Drawing.Point(3, 16);
-            this.prgBr1.Name = "prgBr1";
-            this.prgBr1.Size = new System.Drawing.Size(372, 23);
-            this.prgBr1.TabIndex = 1;
             // 
             // grpBxRgxs
             // 
@@ -215,7 +220,7 @@ namespace NmeaLogViewer
             this.grpBxRgxs.Dock = System.Windows.Forms.DockStyle.Fill;
             this.grpBxRgxs.Location = new System.Drawing.Point(136, 0);
             this.grpBxRgxs.Name = "grpBxRgxs";
-            this.grpBxRgxs.Size = new System.Drawing.Size(242, 189);
+            this.grpBxRgxs.Size = new System.Drawing.Size(242, 178);
             this.grpBxRgxs.TabIndex = 2;
             this.grpBxRgxs.TabStop = false;
             this.grpBxRgxs.Text = "Regexes";
@@ -225,7 +230,7 @@ namespace NmeaLogViewer
             this.rtbRegexes.Dock = System.Windows.Forms.DockStyle.Fill;
             this.rtbRegexes.Location = new System.Drawing.Point(3, 16);
             this.rtbRegexes.Name = "rtbRegexes";
-            this.rtbRegexes.Size = new System.Drawing.Size(236, 170);
+            this.rtbRegexes.Size = new System.Drawing.Size(236, 159);
             this.rtbRegexes.TabIndex = 0;
             this.rtbRegexes.Text = "GGA<=\\$G.GGA,(?<Utc>.*?),(?<Lat>.*?),N,(?<Lon>.*?),E,(?<Fix>.*?),(?<Sat>.*?),(?<D" +
     "op>.*?),(?<Height>.*?),M,(?<Geo>.*?),.*?\\*\n";
@@ -235,7 +240,7 @@ namespace NmeaLogViewer
             // splitter1
             // 
             this.splitter1.Dock = System.Windows.Forms.DockStyle.Bottom;
-            this.splitter1.Location = new System.Drawing.Point(3, 261);
+            this.splitter1.Location = new System.Drawing.Point(3, 275);
             this.splitter1.Name = "splitter1";
             this.splitter1.Size = new System.Drawing.Size(378, 3);
             this.splitter1.TabIndex = 3;
@@ -247,7 +252,7 @@ namespace NmeaLogViewer
             this.grpBxDataSelector.Dock = System.Windows.Forms.DockStyle.Left;
             this.grpBxDataSelector.Location = new System.Drawing.Point(0, 0);
             this.grpBxDataSelector.Name = "grpBxDataSelector";
-            this.grpBxDataSelector.Size = new System.Drawing.Size(133, 189);
+            this.grpBxDataSelector.Size = new System.Drawing.Size(133, 178);
             this.grpBxDataSelector.TabIndex = 4;
             this.grpBxDataSelector.TabStop = false;
             this.grpBxDataSelector.Text = "Preview";
@@ -258,7 +263,7 @@ namespace NmeaLogViewer
             this.trVwData.Dock = System.Windows.Forms.DockStyle.Fill;
             this.trVwData.Location = new System.Drawing.Point(3, 16);
             this.trVwData.Name = "trVwData";
-            this.trVwData.Size = new System.Drawing.Size(127, 170);
+            this.trVwData.Size = new System.Drawing.Size(127, 159);
             this.trVwData.TabIndex = 0;
             this.toolTip1.SetToolTip(this.trVwData, "Just a preview of correctly detected regexes, with fields");
             // 
@@ -268,18 +273,113 @@ namespace NmeaLogViewer
             this.panel2.Controls.Add(this.splitter2);
             this.panel2.Controls.Add(this.grpBxDataSelector);
             this.panel2.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.panel2.Location = new System.Drawing.Point(3, 72);
+            this.panel2.Location = new System.Drawing.Point(3, 97);
             this.panel2.Name = "panel2";
-            this.panel2.Size = new System.Drawing.Size(378, 189);
+            this.panel2.Size = new System.Drawing.Size(378, 178);
             this.panel2.TabIndex = 5;
             // 
             // splitter2
             // 
             this.splitter2.Location = new System.Drawing.Point(133, 0);
             this.splitter2.Name = "splitter2";
-            this.splitter2.Size = new System.Drawing.Size(3, 189);
+            this.splitter2.Size = new System.Drawing.Size(3, 178);
             this.splitter2.TabIndex = 5;
             this.splitter2.TabStop = false;
+            // 
+            // toolStrip1
+            // 
+            this.toolStrip1.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.tlExport,
+            this.tlView});
+            this.toolStrip1.Location = new System.Drawing.Point(3, 3);
+            this.toolStrip1.Name = "toolStrip1";
+            this.toolStrip1.Size = new System.Drawing.Size(378, 25);
+            this.toolStrip1.TabIndex = 6;
+            this.toolStrip1.Text = "toolStrip1";
+            // 
+            // tlExport
+            // 
+            this.tlExport.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
+            this.tlExport.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.tlExportNmeaLog,
+            this.tlExportAsCsv});
+            this.tlExport.Image = ((System.Drawing.Image)(resources.GetObject("tlExport.Image")));
+            this.tlExport.ImageTransparentColor = System.Drawing.Color.Magenta;
+            this.tlExport.Name = "tlExport";
+            this.tlExport.Size = new System.Drawing.Size(53, 22);
+            this.tlExport.Text = "Export";
+            // 
+            // tlExportNmeaLog
+            // 
+            this.tlExportNmeaLog.Enabled = false;
+            this.tlExportNmeaLog.Name = "tlExportNmeaLog";
+            this.tlExportNmeaLog.Size = new System.Drawing.Size(152, 22);
+            this.tlExportNmeaLog.Text = "As NMEA Log";
+            this.tlExportNmeaLog.ToolTipText = "Exports only correct NMEA sentences";
+            this.tlExportNmeaLog.Click += new System.EventHandler(this.TlExportNmeaLogClick);
+            // 
+            // tlExportAsCsv
+            // 
+            this.tlExportAsCsv.Enabled = false;
+            this.tlExportAsCsv.Name = "tlExportAsCsv";
+            this.tlExportAsCsv.Size = new System.Drawing.Size(152, 22);
+            this.tlExportAsCsv.Text = "As CSV";
+            this.tlExportAsCsv.ToolTipText = "Export detected values as CSV file";
+            this.tlExportAsCsv.Click += new System.EventHandler(this.TlExportAsCsvClick);
+            // 
+            // tlView
+            // 
+            this.tlView.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
+            this.tlView.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.tlNewView,
+            this.toolStripSeparator1});
+            this.tlView.Image = ((System.Drawing.Image)(resources.GetObject("tlView.Image")));
+            this.tlView.ImageTransparentColor = System.Drawing.Color.Magenta;
+            this.tlView.Name = "tlView";
+            this.tlView.Size = new System.Drawing.Size(45, 22);
+            this.tlView.Text = "View";
+            // 
+            // tlNewView
+            // 
+            this.tlNewView.Enabled = false;
+            this.tlNewView.Name = "tlNewView";
+            this.tlNewView.Size = new System.Drawing.Size(125, 22);
+            this.tlNewView.Text = "New view";
+            this.tlNewView.Click += new System.EventHandler(this.TlNewViewClick);
+            // 
+            // toolStripSeparator1
+            // 
+            this.toolStripSeparator1.Name = "toolStripSeparator1";
+            this.toolStripSeparator1.Size = new System.Drawing.Size(122, 6);
+            // 
+            // statusStrip1
+            // 
+            this.statusStrip1.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.tlLblStatus,
+            this.tlStatusFiller,
+            this.prgBr1});
+            this.statusStrip1.Location = new System.Drawing.Point(3, 404);
+            this.statusStrip1.Name = "statusStrip1";
+            this.statusStrip1.Size = new System.Drawing.Size(378, 22);
+            this.statusStrip1.TabIndex = 7;
+            this.statusStrip1.Text = "statusStrip1";
+            // 
+            // tlLblStatus
+            // 
+            this.tlLblStatus.Name = "tlLblStatus";
+            this.tlLblStatus.Size = new System.Drawing.Size(39, 17);
+            this.tlLblStatus.Text = "Ready";
+            // 
+            // tlStatusFiller
+            // 
+            this.tlStatusFiller.Name = "tlStatusFiller";
+            this.tlStatusFiller.Size = new System.Drawing.Size(222, 17);
+            this.tlStatusFiller.Spring = true;
+            // 
+            // prgBr1
+            // 
+            this.prgBr1.Name = "prgBr1";
+            this.prgBr1.Size = new System.Drawing.Size(100, 16);
             // 
             // MainForm
             // 
@@ -290,18 +390,26 @@ namespace NmeaLogViewer
             this.Controls.Add(this.splitter1);
             this.Controls.Add(this.grpBxStats);
             this.Controls.Add(this.grpBxInput);
+            this.Controls.Add(this.toolStrip1);
+            this.Controls.Add(this.statusStrip1);
             this.Icon = global::NmeaLogViewer.Resource1.icon1;
             this.Name = "MainForm";
             this.Padding = new System.Windows.Forms.Padding(3);
             this.Text = "NmeaLogViewer";
             this.grpBxInput.ResumeLayout(false);
+            this.grpBxInput.PerformLayout();
             this.panel1.ResumeLayout(false);
             this.panel1.PerformLayout();
             this.grpBxStats.ResumeLayout(false);
             this.grpBxRgxs.ResumeLayout(false);
             this.grpBxDataSelector.ResumeLayout(false);
             this.panel2.ResumeLayout(false);
+            this.toolStrip1.ResumeLayout(false);
+            this.toolStrip1.PerformLayout();
+            this.statusStrip1.ResumeLayout(false);
+            this.statusStrip1.PerformLayout();
             this.ResumeLayout(false);
+            this.PerformLayout();
 
         }
     }
