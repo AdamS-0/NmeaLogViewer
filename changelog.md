@@ -5,6 +5,35 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+
+## [0.7.0] 2026-11-29
+
+### Added
+- checkbox for multiple checks of NMEA line with different regexes
+- Dictionary for values other than numbers & code cleaning
+- process stage control & visualization
+- Helpers module with all static functions
+- countUniqueNme function
+- Processing partial class
+- "Sync data" button color change when new log/regexes were proceeded in main window
+
+
+## [0.6.3] 2026-11-28
+
+### Fixed
+- double paint on "Show data" button click
+
+### Changed
+- main GUI
+- plot style in LogView
+- startup configuration of Plots
+- default regex
+
+### Added
+- "Export as NMEA/CSV"
+- check for zero-length file path
+
+
 ## [0.6.2] 2026-11-22
 
 ### Changed
