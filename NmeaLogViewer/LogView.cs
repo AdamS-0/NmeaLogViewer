@@ -193,7 +193,20 @@ namespace NmeaLogViewer {
                 if ( node.Checked ) {
                     if ( node.Tag != null ) {
                         NodeSeries nodeSer = node.Tag as NodeSeries;
-                        AddNewPlot( ref nodeSer.DataX, ref nodeSer.DataY, ref isFirstPlot, strDataTitle + " - " + node.Text );
+                        VisBox.Plot plot = AddNewPlot( ref nodeSer.DataX, ref nodeSer.DataY, ref isFirstPlot, strDataTitle + " - " + node.Text );
+                        if ( plot != null ) {
+                            if ( nodeSer.Dict.Key.Count > 0 ) {
+                                plot.gridY.Autoscale = false;
+                                plot.AxisLimitsY.Autoscale = false;
+                                plot.gridY.Dots.Clear();
+                                
+                                for( int idx = 0; idx < nodeSer.Dict.Key.Count; idx++ ) {
+                                    plot.gridY.Dots.Add(
+                                        new VisBox.GridDot( nodeSer.Dict.Key[idx],
+                                                            nodeSer.Dict.Name[idx] ) );
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -222,12 +235,12 @@ namespace NmeaLogViewer {
             pCharts.ResumeLayout();
         }
         
-        private void AddNewPlot( ref List<float> dataX, ref List<float> dataY, ref bool isFirstPlot, string plotTitle = "" ) {
-            if ( dataX == null ) { return; }
-            if ( dataY == null ) { return; }
+        private VisBox.Plot AddNewPlot( ref List<float> dataX, ref List<float> dataY, ref bool isFirstPlot, string plotTitle = "" ) {
+            if ( dataX == null ) { return null; }
+            if ( dataY == null ) { return null; }
             
-            if ( dataX.Count != dataY.Count ) { return; }
-            if ( dataY.Count <= 0 ) { return; }
+            if ( dataX.Count != dataY.Count ) { return null; }
+            if ( dataY.Count <= 0 ) { return null; }
             
             VisBox.Plot plot = new VisBox.Plot();
             VisBox.Series s1 = new VisBox.Series( ref dataX, ref dataY, new VisBox.Marker(Color.Red, ' '), new Pen( Color.RoyalBlue ) );
@@ -243,7 +256,6 @@ namespace NmeaLogViewer {
             plot.gridY.LabelColor   = Color.DarkMagenta;
             plot.gridY.LineColor    = Color.SlateGray;
             plot.gridY.Autoscale    = true;
-            
 
             isFirstPlot = false;
             plot.gridX.GridOn           = true;
@@ -286,6 +298,7 @@ namespace NmeaLogViewer {
             splitter.Dock = DockStyle.Top;
             splitter.Height = 5;
             splitter.BringToFront();
+            return plot;
         }
         
         private void RefreshPlots() {
@@ -359,9 +372,17 @@ namespace NmeaLogViewer {
         public List<float> DataX;
         public List<float> DataY;
         
+        public DictionaryLite Dict = new DictionaryLite();
+        
         public NodeSeries( ref List<float> dataX, ref List<float> dataY ) {
             this.DataX = dataX;
             this.DataY = dataY;
+        }
+        
+        public NodeSeries( ref List<float> dataX, ref List<float> dataY, ref DictionaryLite dict ) {
+            this.DataX = dataX;
+            this.DataY = dataY;
+            this.Dict = dict;
         }
     }
     

@@ -27,6 +27,7 @@ namespace NmeaLogViewer {
         
         public List<float> LineIds = new List<float>();
         public List<List<float>> Values = new List<List<float>>();
+        public List<DictionaryLite> Dictionary = new List<DictionaryLite>();
         
         public RegexOption() { }
         
@@ -58,10 +59,12 @@ namespace NmeaLogViewer {
                 rgo.rx = new Regex( m.Groups["rgxPattern"].Value, RegexOptions.Compiled );
                 
                 rgo.Values = new List<List<float>>();
+                rgo.Dictionary = new List<DictionaryLite>();
                 
                 int groupsNumber = rgo.rx.GetGroupNames().Length;
                 for ( int idx = 0; idx < groupsNumber; idx++ ) {
                     rgo.Values.Add( new List<float>() );
+                    rgo.Dictionary.Add( new DictionaryLite() );
                 }
                 
                 status = RegexOptionParseStatus.Ok;
@@ -89,5 +92,35 @@ namespace NmeaLogViewer {
         }
 
         #endregion
+    }
+    
+    public class DictionaryLite {
+        public List<string> Name    = new List<string>();
+        public List<float>  Key     = new List<float>();
+        int keyId = 0;
+        
+        public DictionaryLite() { }
+        
+        public bool FindKeyOrCreate(string keyName, out float keyValue, float maxValue = -1.0f ) {
+            bool foundDict = false;
+            
+            if ( keyId < ( (int)maxValue + 1 ) ) { keyId = (int)maxValue + 1; }
+            
+            keyValue = 0;
+            for ( int idDict = 0; (idDict < Name.Count) && !foundDict; idDict++ ) {
+                if ( Name[idDict].IndexOf( keyName, StringComparison.Ordinal ) == -1 ) { continue; }
+                
+                keyValue = Key[idDict];
+                foundDict = true;
+            }
+            
+            if ( !foundDict ) {
+                Name.Add( keyName );
+                Key .Add( keyId );
+                keyValue = keyId;
+                keyId++;
+            }
+            return foundDict;
+        }
     }
 }

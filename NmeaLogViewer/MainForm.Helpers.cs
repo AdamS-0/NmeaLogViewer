@@ -57,7 +57,8 @@ namespace NmeaLogViewer {
                     try {
                         List<float> dataY = rgx.Values[idx - 1];
                         nodeI.Text = grNames[idx] + " [" + dataY.Count + "]";
-                        NodeSeries nodeSer = new NodeSeries( ref rgx.LineIds, ref dataY );
+                        DictionaryLite dict = rgx.Dictionary[idx - 1];
+                        NodeSeries nodeSer = new NodeSeries( ref rgx.LineIds, ref dataY, ref dict );
                         nodeI.Tag = nodeSer;
                     } catch {}
                 }

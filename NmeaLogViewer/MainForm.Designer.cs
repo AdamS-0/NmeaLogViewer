@@ -42,6 +42,7 @@ namespace NmeaLogViewer
         private System.Windows.Forms.ToolStripSeparator toolStripSeparator1;
         private System.Windows.Forms.ToolStripStatusLabel tlLblStatus;
         private System.Windows.Forms.ToolStripStatusLabel tlStatusFiller;
+        private System.Windows.Forms.CheckBox chkBxMultipleChecksWhenFound;
         
         /// <summary>
         /// Disposes resources used by the form.
@@ -67,6 +68,7 @@ namespace NmeaLogViewer
             this.components = new System.ComponentModel.Container();
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(MainForm));
             this.grpBxInput = new System.Windows.Forms.GroupBox();
+            this.chkBxMultipleChecksWhenFound = new System.Windows.Forms.CheckBox();
             this.btnParseLog = new System.Windows.Forms.Button();
             this.btnLoadlog = new System.Windows.Forms.Button();
             this.chkBxSkipNmeaCheck = new System.Windows.Forms.CheckBox();
@@ -106,6 +108,7 @@ namespace NmeaLogViewer
             // 
             // grpBxInput
             // 
+            this.grpBxInput.Controls.Add(this.chkBxMultipleChecksWhenFound);
             this.grpBxInput.Controls.Add(this.btnParseLog);
             this.grpBxInput.Controls.Add(this.btnLoadlog);
             this.grpBxInput.Controls.Add(this.chkBxSkipNmeaCheck);
@@ -117,6 +120,18 @@ namespace NmeaLogViewer
             this.grpBxInput.TabIndex = 0;
             this.grpBxInput.TabStop = false;
             this.grpBxInput.Text = "Log";
+            // 
+            // chkBxMultipleChecksWhenFound
+            // 
+            this.chkBxMultipleChecksWhenFound.AutoSize = true;
+            this.chkBxMultipleChecksWhenFound.Dock = System.Windows.Forms.DockStyle.Left;
+            this.chkBxMultipleChecksWhenFound.Location = new System.Drawing.Point(236, 41);
+            this.chkBxMultipleChecksWhenFound.Name = "chkBxMultipleChecksWhenFound";
+            this.chkBxMultipleChecksWhenFound.Size = new System.Drawing.Size(100, 25);
+            this.chkBxMultipleChecksWhenFound.TabIndex = 5;
+            this.chkBxMultipleChecksWhenFound.Text = "Multiple checks";
+            this.toolTip1.SetToolTip(this.chkBxMultipleChecksWhenFound, "Try other regexes when NMEA was recognized");
+            this.chkBxMultipleChecksWhenFound.UseVisualStyleBackColor = true;
             // 
             // btnParseLog
             // 
@@ -313,7 +328,7 @@ namespace NmeaLogViewer
             // 
             this.tlExportNmeaLog.Enabled = false;
             this.tlExportNmeaLog.Name = "tlExportNmeaLog";
-            this.tlExportNmeaLog.Size = new System.Drawing.Size(152, 22);
+            this.tlExportNmeaLog.Size = new System.Drawing.Size(147, 22);
             this.tlExportNmeaLog.Text = "As NMEA Log";
             this.tlExportNmeaLog.ToolTipText = "Exports only correct NMEA sentences";
             this.tlExportNmeaLog.Click += new System.EventHandler(this.TlExportNmeaLogClick);
@@ -322,7 +337,7 @@ namespace NmeaLogViewer
             // 
             this.tlExportAsCsv.Enabled = false;
             this.tlExportAsCsv.Name = "tlExportAsCsv";
-            this.tlExportAsCsv.Size = new System.Drawing.Size(152, 22);
+            this.tlExportAsCsv.Size = new System.Drawing.Size(147, 22);
             this.tlExportAsCsv.Text = "As CSV";
             this.tlExportAsCsv.ToolTipText = "Export detected values as CSV file";
             this.tlExportAsCsv.Click += new System.EventHandler(this.TlExportAsCsvClick);

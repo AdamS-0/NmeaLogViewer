@@ -10,6 +10,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
@@ -232,8 +233,21 @@ namespace NmeaLogViewer {
                     rgx.Values.TrimExcess();
                 }
                 
+                if ( rgx.Dictionary == null ) {
+                    rgx.Dictionary = new List<DictionaryLite>();
+                } else {
+                    for ( int idxListVal = 0; idxListVal < rgx.Dictionary.Count; idxListVal++ ) {
+                        if ( rgx.Dictionary[idxListVal] == null ) { continue; }
+                        rgx.Dictionary[idxListVal].Name.Clear();
+                        rgx.Dictionary[idxListVal].Key.Clear();
+                    }
+                    rgx.Dictionary.Clear();
+                    rgx.Dictionary.TrimExcess();
+                }
+                
                 for ( int idx = 1; idx < groupsNumber; idx++ ) {
                     rgx.Values.Add( new List<float>() );
+                    rgx.Dictionary.Add( new DictionaryLite() );
                 }
             }
         }
@@ -246,6 +260,7 @@ namespace NmeaLogViewer {
             int lienCntr = 0, progressLast = 0;
             int linesTotal = nmeaLines.Count;
             string strVal = "";
+            
             foreach ( NmeaLine nmeaLine in nmeaLines ) {
                 if ( nmeaLine.LineLength == 0 ) { continue; }
                 
@@ -255,17 +270,32 @@ namespace NmeaLogViewer {
                     Match m = rgx.rx.Match( nmeaLine.Nmea );
                     if ( !m.Success ) { continue; }
                     
-                    float valGrp = 0;
                     rgx.LineIds.Add( nmeaLine.LineId );
                     
-                    for ( int idGrp = 1; ( idGrp < m.Groups.Count ) && ( ( idGrp - 1 ) < rgx.Values.Count ); idGrp++ ) {
-                        valGrp = 0;
-                        try {
-                            strVal = m.Groups[idGrp].ToString();
-                            strVal = strVal.Replace('.', ',');
-                            valGrp = Convert.ToSingle( strVal );
-                        } catch {}
-                        rgx.Values[idGrp - 1].Add( valGrp );
+                    for ( int idGrp = 1, idVal = 0;
+                         ( idGrp < m.Groups.Count ) && ( ( idGrp - 1 ) < rgx.Values.Count );
+                         idGrp++, idVal++ )
+                    {
+                        float valGrp = 0;
+                        strVal = m.Groups[idGrp].ToString();
+                        
+                        if ( rgx.Dictionary[idVal].Name.Count > 0 ) {
+                            /* Early check if this value was not a number */
+                            rgx.Dictionary[idVal].FindKeyOrCreate( strVal, out valGrp );
+                        } else {
+                            try {
+                                valGrp = Convert.ToSingle( strVal.Replace('.', ',') );
+                            } catch {
+                                /* Probably this is first not a number */
+                                float maxValYet = 0;
+                                if ( rgx.Values[idVal].Count > 2 ) {
+                                    maxValYet = rgx.Values[idVal].Max();
+                                }
+                                rgx.Dictionary[idVal].FindKeyOrCreate( strVal, out valGrp, maxValYet );
+                            }
+                        }
+                        
+                        rgx.Values[idVal].Add( valGrp );
                     }
                     break; /* Quit when found correct regex in this line */
                 }

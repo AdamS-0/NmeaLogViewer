@@ -32,14 +32,10 @@ namespace NmeaLogViewer {
         
         private string _filePathLastSave = "";
         private string _fileNameLogLast = "";
-        BackgroundWorker bgwrk1 = new BackgroundWorker();
         
         public MainForm() {
             InitializeComponent();
             prgBr1.Maximum = 10000;
-            bgwrk1.DoWork += bgwrk1_DoWork;
-            bgwrk1.ProgressChanged += bgwrk1_ProgressChanged;
-            
             _rgxs = processRegexes( rtbRegexes.Text );
         }
         
@@ -144,14 +140,6 @@ namespace NmeaLogViewer {
         void TxtBxLogFilenameDragDrop ( object sender, DragEventArgs e ) {
             string[] files = (string[])e.Data.GetData( DataFormats.FileDrop );
             if ( files.Length > 0 ) { txtBxLogFilename.Text = files [ 0 ]; }
-        }
-        
-        private void bgwrk1_DoWork ( object sender, DoWorkEventArgs e ) {
-            prgBr1.Value = 0;
-        }
-        
-        private void bgwrk1_ProgressChanged ( object sender, ProgressChangedEventArgs e ) {
-            prgBr1.Value = e.ProgressPercentage;
         }
         
     }
