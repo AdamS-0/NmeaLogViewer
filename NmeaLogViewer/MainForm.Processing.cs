@@ -27,19 +27,6 @@ namespace NmeaLogViewer {
             }
         }
         
-        private static Dictionary<string, int> countUniqueNme(ref List<NmeaLine> lines) {
-            Dictionary<string, int> counts = new Dictionary<string, int>();
-            int count = 0;
-            foreach ( NmeaLine nmeaLine in lines ) {
-                if ( counts.TryGetValue( nmeaLine.NmeId, out count ) ) {
-                    counts[nmeaLine.NmeId] = count + 1;
-                } else {
-                    counts.Add(nmeaLine.NmeId, 1 );
-                }
-            }
-            return counts;
-        }
-        
         private void loadlog( string filePathLogInput ) {
             if ( filePathLogInput.Length <= 0 ) {
                 writeStatus( "Error", "Empty file path!\r\n", clear: false );
@@ -96,45 +83,6 @@ namespace NmeaLogViewer {
             
             FillTreeViewWithRegexes( ref trVwData, ref rgxs );
             return rgxs;
-        }
-        
-        public static void FillTreeViewWithRegexes( ref TreeView trvw, ref List<RegexOption> rgxs ) {
-            trvw.Nodes.Clear();
-            
-            foreach ( RegexOption rgx in rgxs ) {
-                TreeNode node = new TreeNode( rgx.NmeName );
-                string[] grNames = rgx.rx.GetGroupNames();
-                node.Tag = rgx.LineIds;
-                for ( int idx = 1; idx < grNames.Length; idx++ ) {
-                    TreeNode nodeI = node.Nodes.Add( grNames[idx] );
-                    try {
-                        List<float> dataY = rgx.Values[idx - 1];
-                        nodeI.Text = grNames[idx] + " [" + dataY.Count + "]";
-                        NodeSeries nodeSer = new NodeSeries( ref rgx.LineIds, ref dataY );
-                        nodeI.Tag = nodeSer;
-                    } catch {}
-                }
-                trvw.Nodes.Add( node );
-                node.Expand();
-            }
-        }
-        
-        public static long CountLinesInFile(string filePath) {
-            if ( filePath.Length == 0 ) { return 0; }
-            byte[]  buffer          = new byte[4096];
-            long    cntrLines       = 0;
-            int     cntrReadBytes;
-
-            using (FileStream fs = File.OpenRead(filePath)) {
-                while ((cntrReadBytes = fs.Read(buffer, 0, buffer.Length)) > 0) {
-                    for (int i = 0; i < cntrReadBytes; i++) {
-                        if (buffer[i] == 10) {
-                            cntrLines++;
-                        }
-                    }
-                }
-            }
-            return cntrLines + 1;
         }
         
         private List<NmeaLine> parseLogFile(string filePath, ref NmeaCntr cntrs) {
