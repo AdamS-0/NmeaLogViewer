@@ -58,6 +58,7 @@ namespace NmeaLogViewer {
             hScrlBrView.LargeChange = linesNo;
             _axisLimitsX.Min = hScrlBrView.Minimum;
             _axisLimitsX.Max = hScrlBrView.Maximum;
+            btnSyncData.BackColor = SystemColors.Control;
         }
         
         
@@ -344,6 +345,11 @@ namespace NmeaLogViewer {
                 } catch {}
             }
             RefreshPlots();
+        }
+        
+        
+        public void NewDataAvailable() {
+            btnSyncData.BackColor = Color.Yellow;
         }
 
 

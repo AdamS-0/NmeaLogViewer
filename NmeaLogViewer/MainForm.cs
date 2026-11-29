@@ -22,6 +22,9 @@ namespace NmeaLogViewer {
     /// </summary>
     public partial class MainForm : Form {
         
+        public delegate void NewDataAvailableEvent();
+        public event NewDataAvailableEvent NewDataAvailable;
+        
         private int _cntrLines = 0;
         List<NmeaLine> _lines = new List<NmeaLine>();
         NmeaCntr _cntrs = new NmeaCntr();
@@ -152,6 +155,7 @@ namespace NmeaLogViewer {
             logViewWindow.BindRegexes( ref _rgxs, _cntrLines );
             logViewWindow.Show();
             logViewWindow.RequestRegexes += logViewWindow_RequestRegexes;
+            this.NewDataAvailable += logViewWindow.NewDataAvailable;
         }
 
         void saveCsvFileDialog_RequestRegexes(SaveCsvFileDialog sender) {
@@ -446,6 +450,10 @@ namespace NmeaLogViewer {
             
             tlNewView.Enabled = true;
             tlExportAsCsv.Enabled = true;
+            
+            if ( NewDataAvailable != null ) {
+                NewDataAvailable();
+            }
         }
         
         private void bgwrk1_DoWork ( object sender, DoWorkEventArgs e ) {
