@@ -17,6 +17,37 @@ using System.Windows.Forms;
 namespace NmeaLogViewer {
     partial class MainForm {
         
+        enum ProcessingStage {
+            NO_FILE,
+            FILE_LOADED,
+            FILE_PROCESSED,
+        }
+        
+        private void setControlsStage( ProcessingStage stage ) {
+            switch ( stage ) {
+                case ProcessingStage.NO_FILE:
+                    btnParseLog     .Enabled = false;
+                    tlExportNmeaLog .Enabled = false;
+                    tlNewView       .Enabled = false;
+                    tlExportAsCsv   .Enabled = false;
+                    break;
+                    
+                case ProcessingStage.FILE_LOADED:
+                    btnParseLog     .Enabled = true;
+                    tlExportNmeaLog .Enabled = true;
+                    tlNewView       .Enabled = false;
+                    tlExportAsCsv   .Enabled = false;
+                    break;
+                    
+                case ProcessingStage.FILE_PROCESSED:
+                    btnParseLog     .Enabled = true;
+                    tlExportNmeaLog .Enabled = true;
+                    tlNewView       .Enabled = true;
+                    tlExportAsCsv   .Enabled = true;
+                    break;
+            }
+        }
+        
         private void trySaveLastFileName(string filePathLogInput) {
             if ( File.Exists(filePathLogInput) ) {
                 if ( _filePathLastSave == "" ) {
@@ -34,19 +65,14 @@ namespace NmeaLogViewer {
             }
             
             _cntrs = new NmeaCntr();
-            btnParseLog.Enabled = false;
-            tlNewView.Enabled = false;
-            
-            tlExportNmeaLog.Enabled = false;
-            tlExportAsCsv.Enabled = false;
+            setControlsStage( ProcessingStage.NO_FILE );
             
             if ( _lines != null ) { _lines.Clear(); }
             trySaveLastFileName(filePathLogInput);            
             _lines = parseLogFile(filePathLogInput, ref _cntrs);
             Dictionary<string, int> counts = countUniqueNme(ref _lines);
             
-            btnParseLog.Enabled = true;
-            tlExportNmeaLog.Enabled = true;
+            setControlsStage( ProcessingStage.FILE_LOADED );
             
             string strStatus = "";
             foreach ( KeyValuePair<string, int> item in counts ) {
@@ -55,7 +81,7 @@ namespace NmeaLogViewer {
             writeStatus( "Log loaded successfully", "===== Nme counts =====\r\n" + strStatus, clear: false );
         }
         
-        private List<RegexOption> ProcessRegexes(string strRgxs) {
+        private List<RegexOption> processRegexes(string strRgxs) {
             string[] rgxsLines = strRgxs.Split('\n');
             
             List<RegexOption> rgxs = new List<RegexOption>();
@@ -94,12 +120,12 @@ namespace NmeaLogViewer {
             
             List<NmeaLine> lines = new List<NmeaLine>(cntrLines);
             if ( !File.Exists( filePath ) ) {
-                writeStatus( "Error", "File doe snot exists!\r\n" );
+                writeStatus( "Error", "File does not exists!\r\n" );
                 return lines;
             }
             
             int idxLine = 0;
-            int maxLineSize = 3*80;
+            const int maxLineSize = 3 * 80;
             int cntrLineOverflow = 0;
             long numBytes = 0;
             
@@ -162,15 +188,17 @@ namespace NmeaLogViewer {
             
             sw.Stop();
             _cntrLines = idxLine;
-            
-            TimeSpan ts = sw.Elapsed;
-            string strTElapsed = string.Format("{0:00}:{1:00}:{2:00}.{3:000}",
-                                (int)ts.TotalHours,
-                                ts.Minutes,
-                                ts.Seconds,
-                                ts.Milliseconds);
-            
-            string strNumBytes = numBytes.ToString("#,##0", System.Globalization.CultureInfo.InvariantCulture).Replace(",", " ") + " B";
+            writeStatusAfterFileLoading( numBytes, idxLine, cntrLineOverflow, ref cntrs, ref sw );
+            return lines;
+        }
+        
+        private void writeStatusAfterFileLoading(
+            long numBytes, int idxLine,
+            int cntrLineOverflow, ref NmeaCntr cntrs,
+            ref Stopwatch sw )
+        {
+            string strNumBytes = numBytes.ToString( "#,##0",
+                System.Globalization.CultureInfo.InvariantCulture).Replace(",", " ") + " B";
             
             string strStatus =
                 "         Size: " + strNumBytes + ".\r\n" +
@@ -182,24 +210,15 @@ namespace NmeaLogViewer {
                 "  Missing '$': " + cntrs.MissingDollar + ".\r\n" +
                 "  Missing '*': " + cntrs.MissingAsterix + ".\r\n" +
                 "  Missing CHK: " + cntrs.MissingChk + ".\r\n" +
-                "    Read time: " + strTElapsed + ".\r\n";
+                "    Read time: " + TimeSpanToHHMMSSmmm( sw.Elapsed ) + ".\r\n";
             
             writeStatus( "Log loaded successfully", strStatus, clear: false );
-            return lines;
         }
         
-        
-        private void processLogfileWithRegexs( ref List<NmeaLine> nmeaLines, ref List<RegexOption> rgxs ) {
-            Stopwatch sw = new Stopwatch();
-            sw.Start();
-            
+        private void clearRgxDataSets( ref List<RegexOption> rgxs ) {
             foreach ( RegexOption rgx in rgxs ) {
-                
-                if ( rgx.LineIds != null ) {
-                    rgx.LineIds.Clear();
-                } else {
-                    rgx.LineIds = new List<float>();
-                }
+                if ( rgx.LineIds != null )  { rgx.LineIds.Clear(); }
+                else                        { rgx.LineIds = new List<float>(); }
                 
                 int groupsNumber = rgx.rx.GetGroupNames().Length;
                 if ( rgx.Values == null ) {
@@ -217,10 +236,15 @@ namespace NmeaLogViewer {
                     rgx.Values.Add( new List<float>() );
                 }
             }
+        }
+        
+        private void processLogfileWithRegexs( ref List<NmeaLine> nmeaLines, ref List<RegexOption> rgxs ) {
+            Stopwatch sw = new Stopwatch();
+            sw.Start();
+            clearRgxDataSets( ref rgxs );
             
-            int lienCntr = 0;
+            int lienCntr = 0, progressLast = 0;
             int linesTotal = nmeaLines.Count;
-            int progressLast = 0;
             string strVal = "";
             foreach ( NmeaLine nmeaLine in nmeaLines ) {
                 if ( nmeaLine.LineLength == 0 ) { continue; }
@@ -228,11 +252,9 @@ namespace NmeaLogViewer {
                 foreach ( RegexOption rgx in rgxs ) {
                     /* Look for regex name in nmeaLine */
                     if ( nmeaLine.Nmea.IndexOf( rgx.NmeName, StringComparison.Ordinal ) == -1 ) { continue; }
-                    
                     Match m = rgx.rx.Match( nmeaLine.Nmea );
-                    
                     if ( !m.Success ) { continue; }
-                    /* Success! */
+                    
                     float valGrp = 0;
                     rgx.LineIds.Add( nmeaLine.LineId );
                     
@@ -245,36 +267,24 @@ namespace NmeaLogViewer {
                         } catch {}
                         rgx.Values[idGrp - 1].Add( valGrp );
                     }
-                    
-                    break;
+                    break; /* Quit when found correct regex in this line */
                 }
-                
                 lienCntr++;
                 long progress = ( (long)lienCntr * (long)prgBr1.Maximum ) / (long)linesTotal;
-
+                
                 if ( progress != progressLast ) {
                     progressLast = (int)progress;
                     prgBr1.Value = (int)progress;
                 }
-                
             }
             prgBr1.Value = prgBr1.Maximum;
             sw.Stop();
-            TimeSpan ts = sw.Elapsed;
-            string strTElapsed = string.Format("{0:00}:{1:00}:{2:00}.{3:000}",
-                                (int)ts.TotalHours,
-                                ts.Minutes,
-                                ts.Seconds,
-                                ts.Milliseconds);
-            writeStatus( "Log processed successfully", "Proceeded in time: " + strTElapsed + ".\r\n", clear: false );
+            writeStatus( "Log processed successfully", "Proceeded in time: " +
+                        TimeSpanToHHMMSSmmm( sw.Elapsed ) + ".\r\n", clear: false );
             FillTreeViewWithRegexes( ref trVwData, ref rgxs );
+            setControlsStage( ProcessingStage.FILE_PROCESSED );
             
-            tlNewView.Enabled = true;
-            tlExportAsCsv.Enabled = true;
-            
-            if ( NewDataAvailable != null ) {
-                NewDataAvailable();
-            }
+            if ( NewDataAvailable != null ) { NewDataAvailable(); }
         }
     }
 }

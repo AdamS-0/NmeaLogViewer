@@ -65,5 +65,16 @@ namespace NmeaLogViewer {
                 node.Expand();
             }
         }
+        
+        
+        public static string TimeSpanToHHMMSSmmm( TimeSpan timeSpan ) {
+            return string.Format("{0:00}:{1:00}:{2:00}.{3:000}",
+                    (int)timeSpan.TotalHours,
+                    timeSpan.Minutes,
+                    timeSpan.Seconds,
+                    timeSpan.Milliseconds);
+        }
+        
+        
     }
 }

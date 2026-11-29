@@ -40,7 +40,7 @@ namespace NmeaLogViewer {
             bgwrk1.DoWork += bgwrk1_DoWork;
             bgwrk1.ProgressChanged += bgwrk1_ProgressChanged;
             
-            _rgxs = ProcessRegexes( rtbRegexes.Text );
+            _rgxs = processRegexes( rtbRegexes.Text );
         }
         
         private void writeStatus(string strStatusShort, string strStatus, bool clear = true) {
@@ -129,7 +129,7 @@ namespace NmeaLogViewer {
         }
         
         void RtbRegexesTextChanged ( object sender, EventArgs e ) {
-            _rgxs = ProcessRegexes( rtbRegexes.Text );
+            _rgxs = processRegexes( rtbRegexes.Text );
         }
         
         void BtnParseLogClick ( object sender, EventArgs e ) {
