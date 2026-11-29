@@ -252,6 +252,35 @@ namespace NmeaLogViewer {
             }
         }
         
+        
+        private void decodeValuesAfterRegexOk(ref Match m, ref RegexOption rgx ) {
+            for ( int idGrp = 1, idVal = 0;
+                 ( idGrp < m.Groups.Count ) && ( ( idGrp - 1 ) < rgx.Values.Count );
+                 idGrp++, idVal++ )
+            {
+                float valGrp = 0;
+                string strVal = m.Groups[idGrp].ToString();
+                
+                if ( rgx.Dictionary[idVal].Name.Count > 0 ) {
+                    /* Early check if this value was not a number */
+                    rgx.Dictionary[idVal].FindKeyOrCreate( strVal, out valGrp );
+                } else {
+                    try {
+                        valGrp = Convert.ToSingle( strVal.Replace('.', ',') );
+                    } catch {
+                        /* Probably this is first not a number */
+                        float maxValYet = 0;
+                        if ( rgx.Values[idVal].Count > 2 ) {
+                            maxValYet = rgx.Values[idVal].Max();
+                        }
+                        rgx.Dictionary[idVal].FindKeyOrCreate( strVal, out valGrp, maxValYet );
+                    }
+                }
+                
+                rgx.Values[idVal].Add( valGrp );
+            }
+        }
+        
         private void processLogfileWithRegexs( ref List<NmeaLine> nmeaLines, ref List<RegexOption> rgxs ) {
             Stopwatch sw = new Stopwatch();
             sw.Start();
@@ -259,52 +288,52 @@ namespace NmeaLogViewer {
             
             int lienCntr = 0, progressLast = 0;
             int linesTotal = nmeaLines.Count;
-            string strVal = "";
             
-            foreach ( NmeaLine nmeaLine in nmeaLines ) {
-                if ( nmeaLine.LineLength == 0 ) { continue; }
-                
-                foreach ( RegexOption rgx in rgxs ) {
-                    /* Look for regex name in nmeaLine */
-                    if ( nmeaLine.Nmea.IndexOf( rgx.NmeName, StringComparison.Ordinal ) == -1 ) { continue; }
-                    Match m = rgx.rx.Match( nmeaLine.Nmea );
-                    if ( !m.Success ) { continue; }
+            if ( chkBxMultipleChecksWhenFound.Checked ) {
+                foreach ( NmeaLine nmeaLine in nmeaLines ) {
+                    if ( nmeaLine.LineLength == 0 ) { continue; }
                     
-                    rgx.LineIds.Add( nmeaLine.LineId );
-                    
-                    for ( int idGrp = 1, idVal = 0;
-                         ( idGrp < m.Groups.Count ) && ( ( idGrp - 1 ) < rgx.Values.Count );
-                         idGrp++, idVal++ )
-                    {
-                        float valGrp = 0;
-                        strVal = m.Groups[idGrp].ToString();
+                    for ( int idRgx = 0; idRgx < rgxs.Count; idRgx++ ) {
+                        RegexOption rgx = _rgxs[idRgx];
+                        /* Look for regex name in nmeaLine */
+                        if ( nmeaLine.Nmea.IndexOf( rgx.NmeName, StringComparison.Ordinal ) == -1 ) { continue; }
+                        Match m = rgx.rx.Match( nmeaLine.Nmea );
+                        if ( !m.Success ) { continue; }
                         
-                        if ( rgx.Dictionary[idVal].Name.Count > 0 ) {
-                            /* Early check if this value was not a number */
-                            rgx.Dictionary[idVal].FindKeyOrCreate( strVal, out valGrp );
-                        } else {
-                            try {
-                                valGrp = Convert.ToSingle( strVal.Replace('.', ',') );
-                            } catch {
-                                /* Probably this is first not a number */
-                                float maxValYet = 0;
-                                if ( rgx.Values[idVal].Count > 2 ) {
-                                    maxValYet = rgx.Values[idVal].Max();
-                                }
-                                rgx.Dictionary[idVal].FindKeyOrCreate( strVal, out valGrp, maxValYet );
-                            }
-                        }
-                        
-                        rgx.Values[idVal].Add( valGrp );
+                        rgx.LineIds.Add( nmeaLine.LineId );
+                        decodeValuesAfterRegexOk( ref m, ref rgx );
+                        /* break; */ /* Do not! Quit when found correct regex in this line */
                     }
-                    break; /* Quit when found correct regex in this line */
+                    lienCntr++;
+                    long progress = ( (long)lienCntr * (long)prgBr1.Maximum ) / (long)linesTotal;
+                    
+                    if ( progress != progressLast ) {
+                        progressLast = (int)progress;
+                        prgBr1.Value = (int)progress;
+                    }
                 }
-                lienCntr++;
-                long progress = ( (long)lienCntr * (long)prgBr1.Maximum ) / (long)linesTotal;
-                
-                if ( progress != progressLast ) {
-                    progressLast = (int)progress;
-                    prgBr1.Value = (int)progress;
+            } else {
+                foreach ( NmeaLine nmeaLine in nmeaLines ) {
+                    if ( nmeaLine.LineLength == 0 ) { continue; }
+                    
+                    for ( int idRgx = 0; idRgx < rgxs.Count; idRgx++ ) {
+                        RegexOption rgx = _rgxs[idRgx];
+                        /* Look for regex name in nmeaLine */
+                        if ( nmeaLine.Nmea.IndexOf( rgx.NmeName, StringComparison.Ordinal ) == -1 ) { continue; }
+                        Match m = rgx.rx.Match( nmeaLine.Nmea );
+                        if ( !m.Success ) { continue; }
+                        
+                        rgx.LineIds.Add( nmeaLine.LineId );
+                        decodeValuesAfterRegexOk( ref m, ref rgx );
+                        break; /* Quit when found correct regex in this line */
+                    }
+                    lienCntr++;
+                    long progress = ( (long)lienCntr * (long)prgBr1.Maximum ) / (long)linesTotal;
+                    
+                    if ( progress != progressLast ) {
+                        progressLast = (int)progress;
+                        prgBr1.Value = (int)progress;
+                    }
                 }
             }
             prgBr1.Value = prgBr1.Maximum;
