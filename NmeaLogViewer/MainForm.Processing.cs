@@ -17,7 +17,30 @@ using System.Windows.Forms;
 namespace NmeaLogViewer {
     partial class MainForm {
         
-        void Loadlog( string filePathLogInput ) {
+        private void trySaveLastFileName(string filePathLogInput) {
+            if ( File.Exists(filePathLogInput) ) {
+                if ( _filePathLastSave == "" ) {
+                    FileInfo fileInfo = new FileInfo(filePathLogInput);
+                    _filePathLastSave = fileInfo.Directory.FullName;
+                    _fileNameLogLast = fileInfo.Name;
+                }
+            }
+        }
+        
+        private static Dictionary<string, int> countUniqueNme(ref List<NmeaLine> lines) {
+            Dictionary<string, int> counts = new Dictionary<string, int>();
+            int count = 0;
+            foreach ( NmeaLine nmeaLine in lines ) {
+                if ( counts.TryGetValue( nmeaLine.NmeId, out count ) ) {
+                    counts[nmeaLine.NmeId] = count + 1;
+                } else {
+                    counts.Add(nmeaLine.NmeId, 1 );
+                }
+            }
+            return counts;
+        }
+        
+        private void loadlog( string filePathLogInput ) {
             if ( filePathLogInput.Length <= 0 ) {
                 writeStatus( "Error", "Empty file path!\r\n", clear: false );
                 return;
@@ -30,26 +53,10 @@ namespace NmeaLogViewer {
             tlExportNmeaLog.Enabled = false;
             tlExportAsCsv.Enabled = false;
             
-            if ( _lines != null ) { _lines.Clear(); }            
-            if ( File.Exists(filePathLogInput) ) {
-                if ( _filePathLastSave == "" ) {
-                    FileInfo fileInfo = new FileInfo(filePathLogInput);
-                    _filePathLastSave = fileInfo.Directory.FullName;
-                    _fileNameLogLast = fileInfo.Name;
-                }
-            }
-            
-            _lines = ParseLogFile(filePathLogInput, ref _cntrs);
-            
-            Dictionary<string, int> counts = new Dictionary<string, int>();
-            int count = 0;
-            foreach ( NmeaLine nmeaLine in _lines ) {
-                if ( counts.TryGetValue( nmeaLine.NmeId, out count ) ) {
-                    counts[nmeaLine.NmeId] = count + 1;
-                } else {
-                    counts.Add(nmeaLine.NmeId, 1 );
-                }
-            }
+            if ( _lines != null ) { _lines.Clear(); }
+            trySaveLastFileName(filePathLogInput);            
+            _lines = parseLogFile(filePathLogInput, ref _cntrs);
+            Dictionary<string, int> counts = countUniqueNme(ref _lines);
             
             btnParseLog.Enabled = true;
             tlExportNmeaLog.Enabled = true;
@@ -91,7 +98,6 @@ namespace NmeaLogViewer {
             return rgxs;
         }
         
-        
         public static void FillTreeViewWithRegexes( ref TreeView trvw, ref List<RegexOption> rgxs ) {
             trvw.Nodes.Clear();
             
@@ -131,7 +137,7 @@ namespace NmeaLogViewer {
             return cntrLines + 1;
         }
         
-        List<NmeaLine> ParseLogFile(string filePath, ref NmeaCntr cntrs) {
+        private List<NmeaLine> parseLogFile(string filePath, ref NmeaCntr cntrs) {
             Stopwatch sw = new Stopwatch();
             sw.Start();
             int cntrLines = (int)CountLinesInFile(filePath);
@@ -235,7 +241,7 @@ namespace NmeaLogViewer {
         }
         
         
-        private void ProcessLogfileWithRegexs( ref List<NmeaLine> nmeaLines, ref List<RegexOption> rgxs ) {
+        private void processLogfileWithRegexs( ref List<NmeaLine> nmeaLines, ref List<RegexOption> rgxs ) {
             Stopwatch sw = new Stopwatch();
             sw.Start();
             
@@ -252,10 +258,8 @@ namespace NmeaLogViewer {
                     rgx.Values = new List<List<float>>( groupsNumber );
                 } else {
                     for ( int idxListVal = 0; idxListVal < rgx.Values.Count; idxListVal++ ) {
-                        if ( rgx.Values[idxListVal] != null ) {
-                            rgx.Values[idxListVal].Clear();
-//                            rgx.Values[idxListVal] = null;
-                        }
+                        if ( rgx.Values[idxListVal] == null ) { continue; }
+                        rgx.Values[idxListVal].Clear();
                     }
                     rgx.Values.Clear();
                     rgx.Values.TrimExcess();

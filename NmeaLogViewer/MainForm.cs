@@ -53,49 +53,7 @@ namespace NmeaLogViewer {
         }
         
         void BtnLoadlogClick ( object sender, EventArgs e ) {
-            _cntrs = new NmeaCntr();
-            btnParseLog.Enabled = false;
-            tlNewView.Enabled = false;
-            
-            tlExportNmeaLog.Enabled = false;
-            tlExportAsCsv.Enabled = false;
-            
-            if ( _lines != null ) { _lines.Clear(); }
-            
-            string filePathLogInput  =txtBxLogFilename.Text;
-            if ( filePathLogInput.Length <= 0 ) {
-                writeStatus( "Error", "Empty file path!\r\n", clear: false );
-                return;
-            }
-            
-            if ( File.Exists(filePathLogInput) ) {
-                if ( _filePathLastSave == "" ) {
-                    FileInfo fileInfo = new FileInfo(filePathLogInput);
-                    _filePathLastSave = fileInfo.Directory.FullName;
-                    _fileNameLogLast = fileInfo.Name;
-                }
-            }
-            
-            _lines = ParseLogFile(filePathLogInput, ref _cntrs);
-            
-            Dictionary<string, int> counts = new Dictionary<string, int>();
-            int count = 0;
-            foreach ( NmeaLine nmeaLine in _lines ) {
-                if ( counts.TryGetValue( nmeaLine.NmeId, out count ) ) {
-                    counts[nmeaLine.NmeId] = count + 1;
-                } else {
-                    counts.Add(nmeaLine.NmeId, 1 );
-                }
-            }
-            
-            btnParseLog.Enabled = true;
-            tlExportNmeaLog.Enabled = true;
-            
-            string strStatus = "";
-            foreach ( KeyValuePair<string, int> item in counts ) {
-                strStatus += string.Format( "{0}: {1}\r\n", item.Key, item.Value );
-            }
-            writeStatus( "Log loaded successfully", "===== Nme counts =====\r\n" + strStatus, clear: false );
+            loadlog( txtBxLogFilename.Text );
         }
         
         
@@ -175,7 +133,7 @@ namespace NmeaLogViewer {
         }
         
         void BtnParseLogClick ( object sender, EventArgs e ) {
-            ProcessLogfileWithRegexs( ref _lines, ref _rgxs );
+            processLogfileWithRegexs( ref _lines, ref _rgxs );
         }
         
         void TxtBxLogFilenameDragEnter ( object sender, DragEventArgs e ) {
