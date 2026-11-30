@@ -58,6 +58,7 @@ namespace NmeaLogViewer {
         
         void txtBxOutputDir_DoubleClick(object sender, EventArgs e) {
             using ( OpenFileDialog ofd = new OpenFileDialog() ) {
+                ofd.InitialDirectory = StrOutputDir;
                 ofd.CheckFileExists = false;
                 ofd.CheckPathExists = true;
                 ofd.ValidateNames = false;
@@ -87,6 +88,12 @@ namespace NmeaLogViewer {
         private void TrySave(string filePathBase, string separator = ";") {
             foreach ( TreeNode node in trVwData.Nodes ) {
                 if ( node.Nodes.Count <= 0 ) { continue; }
+                
+                bool anyChecked = false;
+                foreach ( TreeNode nodeSub in node.Nodes ) {
+                    if ( nodeSub.Checked ) { anyChecked = true; break; }
+                }
+                if ( !anyChecked ) { continue; }
                 
                 string filePath = filePathBase + "_" + node.Text + ".csv";
                 string lineCsv = "";
