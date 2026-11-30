@@ -12,6 +12,7 @@ using System.Drawing;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
+using VisBox;
 
 
 namespace NmeaLogViewer {
@@ -28,8 +29,12 @@ namespace NmeaLogViewer {
         
         List<RegexOption> _rgxs = new List<RegexOption>();
         
+        PlotCursor cursorVert = new PlotCursor( 0, PlotCursor.PlotCursorDirection.Vertical );
+        
         VisBox.AxisLimits _axisLimitsX = new VisBox.AxisLimits();
         int _linesNo = 0;
+        
+        Timer _timerRefresh = new Timer();
         
         public LogView(string fileName = "") {
             InitializeComponent();
@@ -59,6 +64,10 @@ namespace NmeaLogViewer {
             _axisLimitsX.Min = hScrlBrView.Minimum;
             _axisLimitsX.Max = hScrlBrView.Maximum;
             btnSyncData.BackColor = SystemColors.Control;
+            
+            _timerRefresh.Interval = 50;
+            _timerRefresh.Tick += _timerRefresh_Tick;
+            _timerRefresh.Start();
         }
         
         
@@ -77,6 +86,13 @@ namespace NmeaLogViewer {
             }
             
             this.Dispose();
+        }
+
+        private bool _requiredRefresh = false;
+        void _timerRefresh_Tick(object sender, EventArgs e) {
+            if ( !_requiredRefresh ) { return; }
+            _requiredRefresh = false;
+            this.RefreshPlots();
         }
         
         bool _internalChange = false;
@@ -234,6 +250,16 @@ namespace NmeaLogViewer {
             /* Resume layouts forces to RefreshPlots by changing its sizes */
             pCharts.ResumeLayout();
         }
+
+        void plot_MouseMove(object sender, MouseEventArgs e) {
+            if ( sender.GetType() != typeof(VisBox.Plot) ) { return; }
+            /* This is Plot! */
+            Plot plot = sender as Plot;
+            PointF cursorData = plot.GetCursorData();
+            cursorVert.Value = cursorData.X;
+            _requiredRefresh = true;
+            lblCursorData.Text = "Cursor: " + cursorData.ToString();
+        }
         
         private VisBox.Plot AddNewPlot( ref List<float> dataX, ref List<float> dataY, ref bool isFirstPlot, string plotTitle = "" ) {
             if ( dataX == null ) { return null; }
@@ -266,6 +292,9 @@ namespace NmeaLogViewer {
             plot.gridXminor.ShowLables  = false;
             plot.gridXminor.Autoscale   = true;
             plot.gridXminor.ScaleFactor = 0.25f;
+            
+            plot.Cursors.Add( cursorVert );
+            plot.MouseMove += plot_MouseMove;
             
             double fMin = 0.0f;
             double fMax = 0.0f;
