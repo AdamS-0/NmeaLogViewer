@@ -104,7 +104,7 @@ namespace NmeaLogViewer {
             
             this.Dispose();
         }
-
+        
         private bool _requiredRefresh = false;
         void _timerRefresh_Tick(object sender, EventArgs e) {
             if ( !_requiredRefresh ) { return; }
@@ -120,7 +120,7 @@ namespace NmeaLogViewer {
         private void OnScroll(int MouseWheelDelta) {
             bool LCtrlPressed = false;
             if( GetAsyncKeyState( Keys.LControlKey ) != 0 ) { LCtrlPressed = true; }
-
+            
             int xMin = hScrlBrView .Value;
             int xDst = hScrlBrView .LargeChange;
             
@@ -328,7 +328,7 @@ namespace NmeaLogViewer {
             plot.gridY.LabelColor   = Color.DarkMagenta;
             plot.gridY.LineColor    = Color.SlateGray;
             plot.gridY.Autoscale    = true;
-
+            
             isFirstPlot = false;
             plot.gridX.GridOn           = true;
             plot.gridX.ShowLables       = true;
@@ -343,7 +343,7 @@ namespace NmeaLogViewer {
             plot.MouseMove += plot_MouseMove;
             plot.MouseEnter += plot_MouseEnter;
             plot.MouseLeave += plot_MouseLeave;
-
+            
             /* Add unique horizontal cursor */
             PlotCursor cursorHorizontal = new PlotCursor(0, PlotCursor.PlotCursorDirection.Horizontal);
             cursorHorizontal.LineColor = Color.OrangeRed;
@@ -450,8 +450,8 @@ namespace NmeaLogViewer {
         public void NewDataAvailable() {
             btnSyncData.BackColor = Color.Yellow;
         }
-
-
+    
+    
     }
     
     public class NodeSeries {
