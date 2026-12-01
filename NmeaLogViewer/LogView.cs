@@ -42,6 +42,23 @@ namespace NmeaLogViewer {
             nudLineStart.Value = 0;
             nudLineStop.Value = 10;
             hScrlBrView.MouseWheel += hScrlBr_mouseWheel;
+            InitCmbBxBoundCursorValues();
+        }
+        
+        private void InitCmbBxBoundCursorValues() {
+            cmbBxCursorBound.Items.Clear();
+            cmbBxCursorBound.Items.AddRange( Enum.GetNames(typeof(Plot.PlotCursorBound)) );
+            cmbBxCursorBound.SelectedIndex = (int)Plot.PlotCursorBound.TO_NEAREST_2D_X;
+            int maxWidth = 0;
+            foreach (var item in cmbBxCursorBound.Items) {
+                int width = TextRenderer.MeasureText(
+                    item.ToString(),
+                    cmbBxCursorBound.Font
+                ).Width;
+
+                if (width > maxWidth) maxWidth = width;
+            }
+            cmbBxCursorBound.ComboBox.Width = maxWidth + 20;
         }
         
         public void BindRegexes( ref List<RegexOption> rgxs, int linesNo ) {
@@ -109,6 +126,10 @@ namespace NmeaLogViewer {
             
             int xMax = xMin + xDst;
             int xMid = ( xMax + xMin ) / 2;
+            
+            if ( !float.IsNaN( cursorVert.Value ) ) {
+                xMid = (int)(cursorVert.Value );
+            }
             
             if ( LCtrlPressed ) {
                 /* Zoom in/out */
@@ -250,15 +271,38 @@ namespace NmeaLogViewer {
             /* Resume layouts forces to RefreshPlots by changing its sizes */
             pCharts.ResumeLayout();
         }
-
+        
+        
+        void plot_MouseEnter(object sender, EventArgs e) {
+            if ( sender.GetType() != typeof(VisBox.Plot) ) { return; }
+            Plot plot = sender as Plot;
+            if ( plot.Cursors == null ) { return; }
+            if ( plot.Cursors.Count == 0 ) { return; }
+            plot.Cursors[0].Show = true;
+        }
+        
+        void plot_MouseLeave(object sender, EventArgs e) {
+            if ( sender.GetType() != typeof(VisBox.Plot) ) { return; }
+            Plot plot = sender as Plot;
+            if ( plot.Cursors == null ) { return; }
+            if ( plot.Cursors.Count == 0 ) { return; }
+            plot.Cursors[0].Show = false;
+        }
+        
         void plot_MouseMove(object sender, MouseEventArgs e) {
             if ( sender.GetType() != typeof(VisBox.Plot) ) { return; }
             /* This is Plot! */
             Plot plot = sender as Plot;
-            PointF cursorData = plot.GetCursorData();
+            PointF cursorData = plot.GetCursorData(
+                (Plot.PlotCursorBound)cmbBxCursorBound.SelectedIndex
+               );
             cursorVert.Value = cursorData.X;
             _requiredRefresh = true;
             lblCursorData.Text = "Cursor: " + cursorData.ToString();
+            
+            if ( plot.Cursors == null ) { return; }
+            if ( plot.Cursors.Count == 0 ) { return; }
+            plot.Cursors[0].Value = cursorData.Y;
         }
         
         private VisBox.Plot AddNewPlot( ref List<float> dataX, ref List<float> dataY, ref bool isFirstPlot, string plotTitle = "" ) {
@@ -293,8 +337,19 @@ namespace NmeaLogViewer {
             plot.gridXminor.Autoscale   = true;
             plot.gridXminor.ScaleFactor = 0.25f;
             
-            plot.Cursors.Add( cursorVert );
+            /* Add cursors */
             plot.MouseMove += plot_MouseMove;
+            plot.MouseEnter += plot_MouseEnter;
+            plot.MouseLeave += plot_MouseLeave;
+
+            /* Add unique horizontal cursor */
+            PlotCursor cursorHorizontal = new PlotCursor(0, PlotCursor.PlotCursorDirection.Horizontal);
+            cursorHorizontal.LineColor = Color.OrangeRed;
+            cursorHorizontal.Show = false;
+            plot.Cursors.Add( cursorHorizontal );
+            
+            /* Add common vertical cursor */
+            plot.Cursors.Add( cursorVert );
             
             double fMin = 0.0f;
             double fMax = 0.0f;

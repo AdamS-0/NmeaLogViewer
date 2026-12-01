@@ -388,7 +388,7 @@ namespace NmeaLogViewer
             // tlStatusFiller
             // 
             this.tlStatusFiller.Name = "tlStatusFiller";
-            this.tlStatusFiller.Size = new System.Drawing.Size(222, 17);
+            this.tlStatusFiller.Size = new System.Drawing.Size(191, 17);
             this.tlStatusFiller.Spring = true;
             // 
             // prgBr1
