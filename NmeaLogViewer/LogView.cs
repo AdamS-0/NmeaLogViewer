@@ -125,10 +125,12 @@ namespace NmeaLogViewer {
             int xDst = hScrlBrView .LargeChange;
             
             int xMax = xMin + xDst;
-            int xMid = ( xMax + xMin ) / 2;
+            int xZoomPoint = ( xMax + xMin ) / 2;
+            float xZoomPointOffsetMin = 0.5f;
             
             if ( !float.IsNaN( cursorVert.Value ) ) {
-                xMid = (int)(cursorVert.Value );
+                xZoomPoint = (int)(cursorVert.Value );
+                xZoomPointOffsetMin = (float)( xZoomPoint - xMin ) / xDst;
             }
             
             if ( LCtrlPressed ) {
@@ -138,12 +140,12 @@ namespace NmeaLogViewer {
                 if ( xDst < 10 ) { xDst = 10; }
             } else {
                 /* Move */
-                xMid += ( ( MouseWheelDelta > 0 ? -1 : 1 ) * hScrlBrView.LargeChange / 6 );
+                xZoomPoint += ( ( MouseWheelDelta > 0 ? -1 : 1 ) * hScrlBrView.LargeChange / 8 );
             }
             
             if ( xDst >= _linesNo ) { xDst = _linesNo - 1; }
             
-            xMin = xMid - xDst / 2;
+            xMin = (int)(xZoomPoint - xDst * xZoomPointOffsetMin);
             if ( xMin < 0 ) { xMin = 0; }
             xMax = xMin + xDst;
             if ( xMax >= _linesNo ) {
