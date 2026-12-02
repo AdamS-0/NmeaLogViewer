@@ -35,6 +35,8 @@ namespace NmeaLogViewer
         private System.Windows.Forms.ToolStripComboBox cmbBxCursorBound;
         private System.Windows.Forms.ToolStripLabel lblCursorBound;
         private System.Windows.Forms.ToolStrip toolStrip1;
+        private System.Windows.Forms.CheckBox chkBxShowHist;
+        private System.Windows.Forms.CheckBox chkBxPlotStats;
         
         /// <summary>
         /// Disposes resources used by the form.
@@ -64,6 +66,8 @@ namespace NmeaLogViewer
             this.grpBxOptions = new System.Windows.Forms.GroupBox();
             this.hScrlBrView = new System.Windows.Forms.HScrollBar();
             this.panel3 = new System.Windows.Forms.Panel();
+            this.chkBxPlotStats = new System.Windows.Forms.CheckBox();
+            this.chkBxShowHist = new System.Windows.Forms.CheckBox();
             this.chkBxShowMarker = new System.Windows.Forms.CheckBox();
             this.panel2 = new System.Windows.Forms.Panel();
             this.lblLogStop = new System.Windows.Forms.Label();
@@ -75,9 +79,9 @@ namespace NmeaLogViewer
             this.pCharts = new System.Windows.Forms.Panel();
             this.splitter1 = new System.Windows.Forms.Splitter();
             this.toolStrip1 = new System.Windows.Forms.ToolStrip();
+            this.lblCursorBound = new System.Windows.Forms.ToolStripLabel();
             this.cmbBxCursorBound = new System.Windows.Forms.ToolStripComboBox();
             this.lblCursorData = new System.Windows.Forms.ToolStripLabel();
-            this.lblCursorBound = new System.Windows.Forms.ToolStripLabel();
             this.grpBxDataSelector.SuspendLayout();
             this.grpBxOptions.SuspendLayout();
             this.panel3.SuspendLayout();
@@ -160,12 +164,38 @@ namespace NmeaLogViewer
             // 
             // panel3
             // 
+            this.panel3.Controls.Add(this.chkBxPlotStats);
+            this.panel3.Controls.Add(this.chkBxShowHist);
             this.panel3.Controls.Add(this.chkBxShowMarker);
             this.panel3.Dock = System.Windows.Forms.DockStyle.Top;
             this.panel3.Location = new System.Drawing.Point(71, 16);
             this.panel3.Name = "panel3";
             this.panel3.Size = new System.Drawing.Size(323, 23);
             this.panel3.TabIndex = 8;
+            // 
+            // chkBxPlotStats
+            // 
+            this.chkBxPlotStats.AutoSize = true;
+            this.chkBxPlotStats.Dock = System.Windows.Forms.DockStyle.Left;
+            this.chkBxPlotStats.Location = new System.Drawing.Point(137, 0);
+            this.chkBxPlotStats.Name = "chkBxPlotStats";
+            this.chkBxPlotStats.Size = new System.Drawing.Size(68, 23);
+            this.chkBxPlotStats.TabIndex = 9;
+            this.chkBxPlotStats.Text = "Statistics";
+            this.chkBxPlotStats.UseVisualStyleBackColor = true;
+            this.chkBxPlotStats.CheckedChanged += new System.EventHandler(this.ChkBxPlotStatsCheckedChanged);
+            // 
+            // chkBxShowHist
+            // 
+            this.chkBxShowHist.AutoSize = true;
+            this.chkBxShowHist.Dock = System.Windows.Forms.DockStyle.Left;
+            this.chkBxShowHist.Location = new System.Drawing.Point(64, 0);
+            this.chkBxShowHist.Name = "chkBxShowHist";
+            this.chkBxShowHist.Size = new System.Drawing.Size(73, 23);
+            this.chkBxShowHist.TabIndex = 8;
+            this.chkBxShowHist.Text = "Histogram";
+            this.chkBxShowHist.UseVisualStyleBackColor = true;
+            this.chkBxShowHist.CheckedChanged += new System.EventHandler(this.ChkBxShowHistCheckedChanged);
             // 
             // chkBxShowMarker
             // 
@@ -298,6 +328,12 @@ namespace NmeaLogViewer
             this.toolStrip1.TabIndex = 11;
             this.toolStrip1.Text = "toolStrip1";
             // 
+            // lblCursorBound
+            // 
+            this.lblCursorBound.Name = "lblCursorBound";
+            this.lblCursorBound.Size = new System.Drawing.Size(95, 22);
+            this.lblCursorBound.Text = "Bound cursor to:";
+            // 
             // cmbBxCursorBound
             // 
             this.cmbBxCursorBound.Name = "cmbBxCursorBound";
@@ -308,12 +344,6 @@ namespace NmeaLogViewer
             this.lblCursorData.Name = "lblCursorData";
             this.lblCursorData.Size = new System.Drawing.Size(74, 22);
             this.lblCursorData.Text = "Cursor : {0;0}";
-            // 
-            // lblCursorBound
-            // 
-            this.lblCursorBound.Name = "lblCursorBound";
-            this.lblCursorBound.Size = new System.Drawing.Size(95, 22);
-            this.lblCursorBound.Text = "Bound cursor to:";
             // 
             // LogView
             // 

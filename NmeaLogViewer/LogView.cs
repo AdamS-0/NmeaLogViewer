@@ -95,10 +95,10 @@ namespace NmeaLogViewer {
         void LogViewFormClosed(object sender, FormClosedEventArgs e) {
             _rgxs = null;
             foreach (Control control in pCharts.Controls) {
-                if ( control.GetType() != typeof(VisBox.Plot) ) { continue; }
-                VisBox.Plot plot = control as VisBox.Plot;
+                if ( control.GetType() != typeof(PlotEx) ) { continue; }
+                PlotEx plotEx = control as PlotEx;
                 try {
-                    plot.Dispose();
+                    plotEx.plot.Dispose();
                 } catch {}
             }
             
@@ -253,10 +253,10 @@ namespace NmeaLogViewer {
         
         private void WhenCheckedChanged() {
             foreach (Control control in pCharts.Controls) {
-                if ( control.GetType() != typeof(VisBox.Plot) ) { continue; }
-                VisBox.Plot plot = control as VisBox.Plot;
+                if ( control.GetType() != typeof(PlotEx) ) { continue; }
+                PlotEx plotEx = control as PlotEx;
                 try {
-                    plot.Dispose();
+                    plotEx.Dispose();
                 } catch {}
             }
             
@@ -279,16 +279,16 @@ namespace NmeaLogViewer {
             if ( sender.GetType() != typeof(VisBox.Plot) ) { return; }
             Plot plot = sender as Plot;
             if ( plot.Cursors == null ) { return; }
-            if ( plot.Cursors.Count == 0 ) { return; }
-            plot.Cursors[0].Show = true;
+            if ( plot.Cursors.Count < 1 ) { return; }
+            plot.Cursors[1].Show = true;
         }
         
         void plot_MouseLeave(object sender, EventArgs e) {
             if ( sender.GetType() != typeof(VisBox.Plot) ) { return; }
             Plot plot = sender as Plot;
             if ( plot.Cursors == null ) { return; }
-            if ( plot.Cursors.Count == 0 ) { return; }
-            plot.Cursors[0].Show = false;
+            if ( plot.Cursors.Count < 1 ) { return; }
+            plot.Cursors[1].Show = false;
         }
         
         void plot_MouseMove(object sender, MouseEventArgs e) {
@@ -303,8 +303,8 @@ namespace NmeaLogViewer {
             lblCursorData.Text = "Cursor: " + cursorData.ToString();
             
             if ( plot.Cursors == null ) { return; }
-            if ( plot.Cursors.Count == 0 ) { return; }
-            plot.Cursors[0].Value = cursorData.Y;
+            if ( plot.Cursors.Count < 1 ) { return; }
+            plot.Cursors[1].Value = cursorData.Y;
         }
         
         private VisBox.Plot AddNewPlot( ref List<float> dataX, ref List<float> dataY, ref bool isFirstPlot, string plotTitle = "" ) {
@@ -314,10 +314,14 @@ namespace NmeaLogViewer {
             if ( dataX.Count != dataY.Count ) { return null; }
             if ( dataY.Count <= 0 ) { return null; }
             
-            VisBox.Plot plot = new VisBox.Plot();
+            PlotEx plotEx = new PlotEx();
+            plotEx.ShowHistogram = chkBxShowHist.Checked;
+            plotEx.ShowStatistic = chkBxPlotStats.Checked;
+//            VisBox.Plot plot = new VisBox.Plot();
             VisBox.Series s1 = new VisBox.Series( ref dataX, ref dataY, new VisBox.Marker(Color.Red, ' '), new Pen( Color.RoyalBlue ) );
             s1.Marker.Symbol = chkBxShowMarker.Checked ? '+' : ' ';
             
+            VisBox.Plot plot = plotEx.plot;
             plot.Title = plotTitle;
             
             plot.AxisLimitsX        = _axisLimitsX;
@@ -339,6 +343,18 @@ namespace NmeaLogViewer {
             plot.gridXminor.Autoscale   = true;
             plot.gridXminor.ScaleFactor = 0.25f;
             
+            plotEx.plotHist.gridX.LineColor         = Color.SlateGray;
+            plotEx.plotHist.gridY.LineColor         = Color.SlateGray;
+            plotEx.plotHist.gridX.GridOn            = true;
+            plotEx.plotHist.gridX.ShowLables        = true;
+            plotEx.plotHist.gridX.Format            = "0";
+            plotEx.plotHist.gridXminor.GridOn       = true;
+            plotEx.plotHist.gridXminor.ShowLables   = false;
+            plotEx.plotHist.gridXminor.Autoscale    = true;
+            plotEx.plotHist.gridXminor.ScaleFactor  = 0.5f;
+            plotEx.plotHist.SizeChanged += plotEx_plotHist_SizeChanged;
+            plotEx._lblStatictics.SizeChanged += plotEx__lblStatictics_SizeChanged;;
+            
             /* Add cursors */
             plot.MouseMove += plot_MouseMove;
             plot.MouseEnter += plot_MouseEnter;
@@ -349,6 +365,8 @@ namespace NmeaLogViewer {
             cursorHorizontal.LineColor = Color.OrangeRed;
             cursorHorizontal.Show = false;
             plot.Cursors.Add( cursorHorizontal );
+            
+            plotEx.plotHist.Cursors.Add( cursorHorizontal );
             
             /* Add common vertical cursor */
             plot.Cursors.Add( cursorVert );
@@ -373,10 +391,10 @@ namespace NmeaLogViewer {
             plot.AxisLimitsY.Max = fMax;
             
             plot.AddSeries( ref s1 );
-            plot.Dock = DockStyle.Top;
-            pCharts.Controls.Add( plot );
-            plot.BringToFront();
-            plot.Resize += Plot_SizeChanged;
+            plotEx.Dock = DockStyle.Top;
+            pCharts.Controls.Add( plotEx );
+            plotEx.BringToFront();
+            plotEx.Resize += Plot_SizeChanged;
             plot.MouseWheel += hScrlBr_mouseWheel;
             
             Splitter splitter = new Splitter();
@@ -391,24 +409,50 @@ namespace NmeaLogViewer {
             pCharts.SuspendLayout();
             
             foreach (Control control in pCharts.Controls) {
-                if ( control.GetType() != typeof(VisBox.Plot) ) { continue; }
+                if ( control.GetType() != typeof(PlotEx) ) { continue; }
                 control.SuspendLayout();
             }
             
             foreach (Control control in pCharts.Controls) {
-                if ( control.GetType() != typeof(VisBox.Plot) ) { continue; }
-                VisBox.Plot plot = control as VisBox.Plot;
+                if ( control.GetType() != typeof(PlotEx) ) { continue; }
+                PlotEx plotEx = control as PlotEx;
                 try {
-                    plot.Draw();
+                    plotEx.plot.Draw();
+                    plotEx.UpdateHist( (float)plotEx.plot.AxisLimitsX.Min, (float)plotEx.plot.AxisLimitsX.Max );
+                    plotEx.plotHist.Draw();
                 } catch {}
             }
             
             foreach (Control control in pCharts.Controls) {
-                if ( control.GetType() != typeof(VisBox.Plot) ) { continue; }
+                if ( control.GetType() != typeof(PlotEx) ) { continue; }
                 control.ResumeLayout();
             }
             
             pCharts.ResumeLayout();
+        }
+
+        void plotEx__lblStatictics_SizeChanged(object sender, EventArgs e) {
+            Label lblSender = sender as Label;
+            foreach (Control control in pCharts.Controls) {
+                if ( control.GetType() != typeof(PlotEx) ) { continue; }
+                PlotEx plotEx = control as PlotEx;
+                if ( plotEx._lblStatictics == lblSender ) { continue; }
+                plotEx._lblStatictics.Width = lblSender.Width;
+            }
+            RefreshPlots();
+            _requiredRefresh = true;
+        }
+        
+        void plotEx_plotHist_SizeChanged(object sender, EventArgs e) {
+            Plot plotSender = sender as Plot;
+            foreach (Control control in pCharts.Controls) {
+                if ( control.GetType() != typeof(PlotEx) ) { continue; }
+                PlotEx plotEx = control as PlotEx;
+                if ( plotEx.plotHist == plotSender ) { continue; }
+                plotEx.HistPlotWidth = plotSender.Width;
+            }
+            RefreshPlots();
+            _requiredRefresh = true;
         }
         
         void BtnRefreshClick ( object sender, EventArgs e ) {
@@ -420,10 +464,11 @@ namespace NmeaLogViewer {
         }
         
         void Plot_SizeChanged ( object sender, EventArgs e ) {
-            if ( sender.GetType() != typeof( VisBox.Plot ) ) { return; }
+            if ( sender.GetType() != typeof( PlotEx ) ) { return; }
             try {
-                VisBox.Plot plot = sender as VisBox.Plot;
-                plot.Draw();
+                _requiredRefresh = true;
+//                PlotEx plotEx = sender as PlotEx;
+//                plotEx.plot.Draw();
             } catch {}
         }
         
@@ -434,11 +479,11 @@ namespace NmeaLogViewer {
         
         void ChkBxShowMarkerCheckedChanged(object sender, EventArgs e) {
             foreach (Control control in pCharts.Controls) {
-                if ( control.GetType() != typeof(VisBox.Plot) ) { continue; }
-                VisBox.Plot plot = control as VisBox.Plot;
+                if ( control.GetType() != typeof(PlotEx) ) { continue; }
+                PlotEx plotEx = control as PlotEx;
                 try {
-                    if ( plot.Series == null ) { continue; }
-                    foreach( VisBox.Series ser in plot.Series ) {
+                    if ( plotEx.plot.Series == null ) { continue; }
+                    foreach( VisBox.Series ser in plotEx.plot.Series ) {
                         ser.Marker.Symbol = chkBxShowMarker.Checked ? '+' : ' ';
                     }
                 } catch {}
@@ -446,12 +491,29 @@ namespace NmeaLogViewer {
             RefreshPlots();
         }
         
+        void ChkBxShowHistCheckedChanged(object sender, EventArgs e) {
+            foreach (Control control in pCharts.Controls) {
+                if ( control.GetType() != typeof(PlotEx) ) { continue; }
+                PlotEx plotEx = control as PlotEx;
+                plotEx.ShowHistogram = chkBxShowHist.Checked;
+            }
+            _requiredRefresh = true;
+        }
+        
+        void ChkBxPlotStatsCheckedChanged(object sender, EventArgs e) {
+            foreach (Control control in pCharts.Controls) {
+                if ( control.GetType() != typeof(PlotEx) ) { continue; }
+                PlotEx plotEx = control as PlotEx;
+                plotEx.ShowStatistic = chkBxPlotStats.Checked;
+            }
+            _requiredRefresh = true;
+        }
         
         public void NewDataAvailable() {
             btnSyncData.BackColor = Color.Yellow;
         }
-    
-    
+        
+        
     }
     
     public class NodeSeries {

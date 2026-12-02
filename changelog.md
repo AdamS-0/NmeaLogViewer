@@ -14,6 +14,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 
+## [0.9.0] 2026-12-02
+
+### Added
+- histogram with activated via checkbox
+- statistics calculation activated via checkbox
+- PlotCursor of mean value (pink horizontal line on both his & mainm plots)
+
+
 ## [0.8.0] 2026-12-01
 
 ### Fixed
