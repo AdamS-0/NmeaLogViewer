@@ -23,7 +23,8 @@ namespace NmeaLogViewer {
         double _stdDev = 0;
         int _noSamples = 0;
         
-        VisBox.PlotCursor _plotCursorMean = new VisBox.PlotCursor(0, VisBox.PlotCursor.PlotCursorDirection.Horizontal);
+        VisBox.PlotCursor _plotCursorMean       = new VisBox.PlotCursor(0, VisBox.PlotCursor.PlotCursorDirection.Horizontal);
+        public VisBox.PlotCursor PlotCursorHor  = new VisBox.PlotCursor(0, VisBox.PlotCursor.PlotCursorDirection.Horizontal);
         
         Splitter _splitterMainHist = new Splitter();
         VisBox.Plot plotMain = new VisBox.Plot();
@@ -110,6 +111,13 @@ namespace NmeaLogViewer {
             _plotCursorMean.LineColor = Color.Fuchsia;
             plotHist.Cursors.Add( _plotCursorMean );
             plotMain.Cursors.Add( _plotCursorMean );
+            
+            /* Add unique horizontal cursor */
+            PlotCursorHor.LineColor = Color.OrangeRed;
+            PlotCursorHor.Show = false;
+            plot.Cursors.Add( PlotCursorHor );            
+            plotHist.Cursors.Add( PlotCursorHor );
+
         }
         
         private void UpdateLblStats() {

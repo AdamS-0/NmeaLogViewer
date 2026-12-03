@@ -48,7 +48,7 @@ namespace NmeaLogViewer {
         private void InitCmbBxBoundCursorValues() {
             cmbBxCursorBound.Items.Clear();
             cmbBxCursorBound.Items.AddRange( Enum.GetNames(typeof(Plot.PlotCursorBound)) );
-            cmbBxCursorBound.SelectedIndex = (int)Plot.PlotCursorBound.TO_NEAREST_2D_X;
+            cmbBxCursorBound.SelectedIndex = (int)Plot.PlotCursorBound.TO_NEAREST_1D_X;
             int maxWidth = 0;
             foreach (var item in cmbBxCursorBound.Items) {
                 int width = TextRenderer.MeasureText(
@@ -228,25 +228,34 @@ namespace NmeaLogViewer {
                     TryAddDataWhenChecked( ref nodeChild, ref isFirstPlot,
                                           strDataTitle + ( strDataTitle.Length == 0 ? "" : " - " ) + node.Text );
                 }
-            } else {
-                if ( node.Checked ) {
-                    if ( node.Tag != null ) {
-                        NodeSeries nodeSer = node.Tag as NodeSeries;
-                        VisBox.Plot plot = AddNewPlot( ref nodeSer.DataX, ref nodeSer.DataY, ref isFirstPlot, strDataTitle + " - " + node.Text );
-                        if ( plot != null ) {
-                            if ( nodeSer.Dict.Key.Count > 0 ) {
-                                plot.gridY.Autoscale = false;
-                                plot.AxisLimitsY.Autoscale = false;
-                                plot.gridY.Dots.Clear();
-                                
-                                for( int idx = 0; idx < nodeSer.Dict.Key.Count; idx++ ) {
-                                    plot.gridY.Dots.Add(
-                                        new VisBox.GridDot( nodeSer.Dict.Key[idx],
-                                                            nodeSer.Dict.Name[idx] ) );
-                                }
-                            }
+            } else if ( node.Checked ) {
+                if ( node.Tag != null ) {
+                    NodeSeries nodeSer = node.Tag as NodeSeries;
+                    VisBox.Plot plot = AddNewPlot( ref nodeSer.DataX, ref nodeSer.DataY, ref isFirstPlot, strDataTitle + " - " + node.Text );
+                    if ( ( plot != null ) && ( nodeSer.Dict.Key.Count > 0 ) ) {
+                        plot.gridY.Autoscale = false;
+                        plot.AxisLimitsY.Autoscale = false;
+                        plot.gridY.Dots.Clear();
+                        
+                        for( int idx = 0; idx < nodeSer.Dict.Key.Count; idx++ ) {
+                            plot.gridY.Dots.Add(
+                                new VisBox.GridDot( nodeSer.Dict.Key[idx],
+                                                    nodeSer.Dict.Name[idx] ) );
                         }
                     }
+                    
+                    if ( chkBxPlotDiff.Checked ) {
+                        List<float> dataDiffY = new List<float>(nodeSer.DataY.Count);
+                        dataDiffY.Add(0);
+                        for ( int idx = 1; idx < nodeSer.DataY.Count; idx++ ) {
+                            dataDiffY.Add( nodeSer.DataY[idx] - nodeSer.DataY[idx - 1] );
+                        }
+                            
+                        VisBox.Plot plotDiff = AddNewPlot( ref nodeSer.DataX, ref dataDiffY,
+                                                          ref isFirstPlot, strDataTitle + " - " + node.Text + " - Diff" );
+
+                    }
+                    
                 }
             }
         }
@@ -278,17 +287,17 @@ namespace NmeaLogViewer {
         void plot_MouseEnter(object sender, EventArgs e) {
             if ( sender.GetType() != typeof(VisBox.Plot) ) { return; }
             Plot plot = sender as Plot;
-            if ( plot.Cursors == null ) { return; }
-            if ( plot.Cursors.Count < 1 ) { return; }
-            plot.Cursors[1].Show = true;
+            if ( plot.Tag == null ) { return; }
+            if ( plot.Tag.GetType() != typeof(PlotEx) ) { return; }
+            ((PlotEx)(plot.Tag)).PlotCursorHor.Show = true;
         }
         
         void plot_MouseLeave(object sender, EventArgs e) {
             if ( sender.GetType() != typeof(VisBox.Plot) ) { return; }
             Plot plot = sender as Plot;
-            if ( plot.Cursors == null ) { return; }
-            if ( plot.Cursors.Count < 1 ) { return; }
-            plot.Cursors[1].Show = false;
+            if ( plot.Tag == null ) { return; }
+            if ( plot.Tag.GetType() != typeof(PlotEx) ) { return; }
+            ((PlotEx)(plot.Tag)).PlotCursorHor.Show = false;
         }
         
         void plot_MouseMove(object sender, MouseEventArgs e) {
@@ -302,9 +311,9 @@ namespace NmeaLogViewer {
             _requiredRefresh = true;
             lblCursorData.Text = "Cursor: " + cursorData.ToString();
             
-            if ( plot.Cursors == null ) { return; }
-            if ( plot.Cursors.Count < 1 ) { return; }
-            plot.Cursors[1].Value = cursorData.Y;
+            if ( plot.Tag == null ) { return; }
+            if ( plot.Tag.GetType() != typeof(PlotEx) ) { return; }
+            ((PlotEx)(plot.Tag)).PlotCursorHor.Value = cursorData.Y;
         }
         
         private VisBox.Plot AddNewPlot( ref List<float> dataX, ref List<float> dataY, ref bool isFirstPlot, string plotTitle = "" ) {
@@ -317,7 +326,7 @@ namespace NmeaLogViewer {
             PlotEx plotEx = new PlotEx();
             plotEx.ShowHistogram = chkBxShowHist.Checked;
             plotEx.ShowStatistic = chkBxPlotStats.Checked;
-//            VisBox.Plot plot = new VisBox.Plot();
+            
             VisBox.Series s1 = new VisBox.Series( ref dataX, ref dataY, new VisBox.Marker(Color.Red, ' '), new Pen( Color.RoyalBlue ) );
             s1.Marker.Symbol = chkBxShowMarker.Checked ? '+' : ' ';
             
@@ -359,14 +368,7 @@ namespace NmeaLogViewer {
             plot.MouseMove += plot_MouseMove;
             plot.MouseEnter += plot_MouseEnter;
             plot.MouseLeave += plot_MouseLeave;
-            
-            /* Add unique horizontal cursor */
-            PlotCursor cursorHorizontal = new PlotCursor(0, PlotCursor.PlotCursorDirection.Horizontal);
-            cursorHorizontal.LineColor = Color.OrangeRed;
-            cursorHorizontal.Show = false;
-            plot.Cursors.Add( cursorHorizontal );
-            
-            plotEx.plotHist.Cursors.Add( cursorHorizontal );
+            plotEx.plot.Tag = plotEx;
             
             /* Add common vertical cursor */
             plot.Cursors.Add( cursorVert );
@@ -507,6 +509,10 @@ namespace NmeaLogViewer {
                 plotEx.ShowStatistic = chkBxPlotStats.Checked;
             }
             _requiredRefresh = true;
+        }
+        
+        void ChkBxPlotDiffCheckedChanged(object sender, EventArgs e) {
+            WhenCheckedChanged();
         }
         
         public void NewDataAvailable() {
