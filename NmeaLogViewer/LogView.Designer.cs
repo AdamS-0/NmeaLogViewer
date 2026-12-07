@@ -39,6 +39,8 @@ namespace NmeaLogViewer
         private System.Windows.Forms.CheckBox chkBxPlotStats;
         private System.Windows.Forms.CheckBox chkBxPlotDiff;
         private System.Windows.Forms.ToolStripLabel lblRefreshTime;
+        private System.Windows.Forms.CheckBox chkBxRequiredRefreshEverytime;
+        private System.Windows.Forms.ToolTip toolTip1;
         
         /// <summary>
         /// Disposes resources used by the form.
@@ -61,6 +63,7 @@ namespace NmeaLogViewer
         /// </summary>
         private void InitializeComponent()
         {
+            this.components = new System.ComponentModel.Container();
             this.grpBxDataSelector = new System.Windows.Forms.GroupBox();
             this.trVwData = new System.Windows.Forms.TreeView();
             this.btnShowData = new System.Windows.Forms.Button();
@@ -68,6 +71,7 @@ namespace NmeaLogViewer
             this.grpBxOptions = new System.Windows.Forms.GroupBox();
             this.hScrlBrView = new System.Windows.Forms.HScrollBar();
             this.panel3 = new System.Windows.Forms.Panel();
+            this.chkBxRequiredRefreshEverytime = new System.Windows.Forms.CheckBox();
             this.chkBxPlotDiff = new System.Windows.Forms.CheckBox();
             this.chkBxPlotStats = new System.Windows.Forms.CheckBox();
             this.chkBxShowHist = new System.Windows.Forms.CheckBox();
@@ -86,6 +90,7 @@ namespace NmeaLogViewer
             this.cmbBxCursorBound = new System.Windows.Forms.ToolStripComboBox();
             this.lblCursorData = new System.Windows.Forms.ToolStripLabel();
             this.lblRefreshTime = new System.Windows.Forms.ToolStripLabel();
+            this.toolTip1 = new System.Windows.Forms.ToolTip(this.components);
             this.grpBxDataSelector.SuspendLayout();
             this.grpBxOptions.SuspendLayout();
             this.panel3.SuspendLayout();
@@ -129,6 +134,7 @@ namespace NmeaLogViewer
             this.btnShowData.Size = new System.Drawing.Size(104, 23);
             this.btnShowData.TabIndex = 5;
             this.btnShowData.Text = "Show data";
+            this.toolTip1.SetToolTip(this.btnShowData, "Show plots with current selection");
             this.btnShowData.UseVisualStyleBackColor = true;
             this.btnShowData.Click += new System.EventHandler(this.BtnRefreshClick);
             // 
@@ -140,6 +146,9 @@ namespace NmeaLogViewer
             this.btnSyncData.Size = new System.Drawing.Size(104, 23);
             this.btnSyncData.TabIndex = 6;
             this.btnSyncData.Text = "Sync data";
+            this.toolTip1.SetToolTip(this.btnSyncData, "Synchronize data set with main data from window.\r\nRequired when new regexes or ne" +
+        "w log file was proceeded.\r\nWill swicth to yellow, when main window reports new d" +
+        "ata to show");
             this.btnSyncData.UseVisualStyleBackColor = false;
             this.btnSyncData.Click += new System.EventHandler(this.BtnSyncDataClick);
             // 
@@ -152,7 +161,7 @@ namespace NmeaLogViewer
             this.grpBxOptions.Dock = System.Windows.Forms.DockStyle.Bottom;
             this.grpBxOptions.Location = new System.Drawing.Point(116, 270);
             this.grpBxOptions.Name = "grpBxOptions";
-            this.grpBxOptions.Size = new System.Drawing.Size(465, 63);
+            this.grpBxOptions.Size = new System.Drawing.Size(565, 63);
             this.grpBxOptions.TabIndex = 1;
             this.grpBxOptions.TabStop = false;
             this.grpBxOptions.Text = "Options";
@@ -162,12 +171,13 @@ namespace NmeaLogViewer
             this.hScrlBrView.Dock = System.Windows.Forms.DockStyle.Fill;
             this.hScrlBrView.Location = new System.Drawing.Point(71, 39);
             this.hScrlBrView.Name = "hScrlBrView";
-            this.hScrlBrView.Size = new System.Drawing.Size(323, 21);
+            this.hScrlBrView.Size = new System.Drawing.Size(423, 21);
             this.hScrlBrView.TabIndex = 0;
             this.hScrlBrView.ValueChanged += new System.EventHandler(this.HScrlBrViewValueChanged);
             // 
             // panel3
             // 
+            this.panel3.Controls.Add(this.chkBxRequiredRefreshEverytime);
             this.panel3.Controls.Add(this.chkBxPlotDiff);
             this.panel3.Controls.Add(this.chkBxPlotStats);
             this.panel3.Controls.Add(this.chkBxShowHist);
@@ -175,8 +185,21 @@ namespace NmeaLogViewer
             this.panel3.Dock = System.Windows.Forms.DockStyle.Top;
             this.panel3.Location = new System.Drawing.Point(71, 16);
             this.panel3.Name = "panel3";
-            this.panel3.Size = new System.Drawing.Size(323, 23);
+            this.panel3.Size = new System.Drawing.Size(423, 23);
             this.panel3.TabIndex = 8;
+            // 
+            // chkBxRequiredRefreshEverytime
+            // 
+            this.chkBxRequiredRefreshEverytime.AutoSize = true;
+            this.chkBxRequiredRefreshEverytime.Dock = System.Windows.Forms.DockStyle.Left;
+            this.chkBxRequiredRefreshEverytime.Location = new System.Drawing.Point(267, 0);
+            this.chkBxRequiredRefreshEverytime.Name = "chkBxRequiredRefreshEverytime";
+            this.chkBxRequiredRefreshEverytime.Size = new System.Drawing.Size(108, 23);
+            this.chkBxRequiredRefreshEverytime.TabIndex = 11;
+            this.chkBxRequiredRefreshEverytime.Text = "Continous refresh";
+            this.toolTip1.SetToolTip(this.chkBxRequiredRefreshEverytime, "Proceed continous full refresh.\r\nWhen checked all charts will be re-rendered each" +
+        " time when cursor was moved.\r\nMay required more time to render each chart");
+            this.chkBxRequiredRefreshEverytime.UseVisualStyleBackColor = true;
             // 
             // chkBxPlotDiff
             // 
@@ -187,6 +210,7 @@ namespace NmeaLogViewer
             this.chkBxPlotDiff.Size = new System.Drawing.Size(62, 23);
             this.chkBxPlotDiff.TabIndex = 10;
             this.chkBxPlotDiff.Text = "Diff [i-1]";
+            this.toolTip1.SetToolTip(this.chkBxPlotDiff, "Show chart of difference in value between i\'th and i-1\'th sample for each chart");
             this.chkBxPlotDiff.UseVisualStyleBackColor = true;
             this.chkBxPlotDiff.CheckedChanged += new System.EventHandler(this.ChkBxPlotDiffCheckedChanged);
             // 
@@ -199,6 +223,7 @@ namespace NmeaLogViewer
             this.chkBxPlotStats.Size = new System.Drawing.Size(68, 23);
             this.chkBxPlotStats.TabIndex = 9;
             this.chkBxPlotStats.Text = "Statistics";
+            this.toolTip1.SetToolTip(this.chkBxPlotStats, "Show basic statistics for each chart");
             this.chkBxPlotStats.UseVisualStyleBackColor = true;
             this.chkBxPlotStats.CheckedChanged += new System.EventHandler(this.ChkBxPlotStatsCheckedChanged);
             // 
@@ -211,6 +236,7 @@ namespace NmeaLogViewer
             this.chkBxShowHist.Size = new System.Drawing.Size(73, 23);
             this.chkBxShowHist.TabIndex = 8;
             this.chkBxShowHist.Text = "Histogram";
+            this.toolTip1.SetToolTip(this.chkBxShowHist, "Show autogenerated histogram for each chart");
             this.chkBxShowHist.UseVisualStyleBackColor = true;
             this.chkBxShowHist.CheckedChanged += new System.EventHandler(this.ChkBxShowHistCheckedChanged);
             // 
@@ -223,6 +249,7 @@ namespace NmeaLogViewer
             this.chkBxShowMarker.Size = new System.Drawing.Size(64, 23);
             this.chkBxShowMarker.TabIndex = 7;
             this.chkBxShowMarker.Text = "Markers";
+            this.toolTip1.SetToolTip(this.chkBxShowMarker, "Show/hide markers for each chart");
             this.chkBxShowMarker.UseVisualStyleBackColor = true;
             this.chkBxShowMarker.CheckedChanged += new System.EventHandler(this.ChkBxShowMarkerCheckedChanged);
             // 
@@ -231,7 +258,7 @@ namespace NmeaLogViewer
             this.panel2.Controls.Add(this.lblLogStop);
             this.panel2.Controls.Add(this.nudLineStop);
             this.panel2.Dock = System.Windows.Forms.DockStyle.Right;
-            this.panel2.Location = new System.Drawing.Point(394, 16);
+            this.panel2.Location = new System.Drawing.Point(494, 16);
             this.panel2.Name = "panel2";
             this.panel2.Size = new System.Drawing.Size(68, 44);
             this.panel2.TabIndex = 7;
@@ -308,7 +335,7 @@ namespace NmeaLogViewer
             this.grpBxCharts.Dock = System.Windows.Forms.DockStyle.Fill;
             this.grpBxCharts.Location = new System.Drawing.Point(116, 3);
             this.grpBxCharts.Name = "grpBxCharts";
-            this.grpBxCharts.Size = new System.Drawing.Size(465, 267);
+            this.grpBxCharts.Size = new System.Drawing.Size(565, 267);
             this.grpBxCharts.TabIndex = 2;
             this.grpBxCharts.TabStop = false;
             this.grpBxCharts.Text = "Chart";
@@ -319,7 +346,7 @@ namespace NmeaLogViewer
             this.pCharts.Dock = System.Windows.Forms.DockStyle.Fill;
             this.pCharts.Location = new System.Drawing.Point(3, 16);
             this.pCharts.Name = "pCharts";
-            this.pCharts.Size = new System.Drawing.Size(459, 248);
+            this.pCharts.Size = new System.Drawing.Size(559, 248);
             this.pCharts.TabIndex = 0;
             this.pCharts.SizeChanged += new System.EventHandler(this.PChartsSizeChanged);
             // 
@@ -342,7 +369,7 @@ namespace NmeaLogViewer
             this.toolStrip1.LayoutStyle = System.Windows.Forms.ToolStripLayoutStyle.HorizontalStackWithOverflow;
             this.toolStrip1.Location = new System.Drawing.Point(116, 333);
             this.toolStrip1.Name = "toolStrip1";
-            this.toolStrip1.Size = new System.Drawing.Size(465, 25);
+            this.toolStrip1.Size = new System.Drawing.Size(565, 25);
             this.toolStrip1.TabIndex = 11;
             this.toolStrip1.Text = "toolStrip1";
             // 
@@ -356,12 +383,15 @@ namespace NmeaLogViewer
             // 
             this.cmbBxCursorBound.Name = "cmbBxCursorBound";
             this.cmbBxCursorBound.Size = new System.Drawing.Size(121, 25);
+            this.cmbBxCursorBound.ToolTipText = "Bounding settings";
             // 
             // lblCursorData
             // 
             this.lblCursorData.Name = "lblCursorData";
             this.lblCursorData.Size = new System.Drawing.Size(74, 22);
             this.lblCursorData.Text = "Cursor : {0;0}";
+            this.lblCursorData.ToolTipText = "Cursor position of pointed chart.\r\nAccording to the bounding settings, can shows " +
+    "raw data value or pointed values on charts";
             // 
             // lblRefreshTime
             // 
@@ -369,12 +399,13 @@ namespace NmeaLogViewer
             this.lblRefreshTime.Name = "lblRefreshTime";
             this.lblRefreshTime.Size = new System.Drawing.Size(64, 22);
             this.lblRefreshTime.Text = "0:00:00.160";
+            this.lblRefreshTime.ToolTipText = "Rendering time of last char sets, format \"HH:MM:ss.fff\"";
             // 
             // LogView
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(584, 361);
+            this.ClientSize = new System.Drawing.Size(684, 361);
             this.Controls.Add(this.grpBxCharts);
             this.Controls.Add(this.grpBxOptions);
             this.Controls.Add(this.toolStrip1);

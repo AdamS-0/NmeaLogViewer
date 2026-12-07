@@ -209,10 +209,10 @@ namespace NmeaLogViewer
             // grpBxStats
             // 
             this.grpBxStats.Controls.Add(this.rtbStatus);
-            this.grpBxStats.Dock = System.Windows.Forms.DockStyle.Bottom;
-            this.grpBxStats.Location = new System.Drawing.Point(3, 278);
+            this.grpBxStats.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.grpBxStats.Location = new System.Drawing.Point(3, 307);
             this.grpBxStats.Name = "grpBxStats";
-            this.grpBxStats.Size = new System.Drawing.Size(378, 126);
+            this.grpBxStats.Size = new System.Drawing.Size(378, 94);
             this.grpBxStats.TabIndex = 1;
             this.grpBxStats.TabStop = false;
             this.grpBxStats.Text = "Status output";
@@ -225,7 +225,7 @@ namespace NmeaLogViewer
             this.rtbStatus.Font = new System.Drawing.Font("Consolas", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(238)));
             this.rtbStatus.Location = new System.Drawing.Point(3, 16);
             this.rtbStatus.Name = "rtbStatus";
-            this.rtbStatus.Size = new System.Drawing.Size(372, 107);
+            this.rtbStatus.Size = new System.Drawing.Size(372, 75);
             this.rtbStatus.TabIndex = 2;
             this.rtbStatus.Text = "";
             // 
@@ -235,7 +235,7 @@ namespace NmeaLogViewer
             this.grpBxRgxs.Dock = System.Windows.Forms.DockStyle.Fill;
             this.grpBxRgxs.Location = new System.Drawing.Point(136, 0);
             this.grpBxRgxs.Name = "grpBxRgxs";
-            this.grpBxRgxs.Size = new System.Drawing.Size(242, 178);
+            this.grpBxRgxs.Size = new System.Drawing.Size(242, 210);
             this.grpBxRgxs.TabIndex = 2;
             this.grpBxRgxs.TabStop = false;
             this.grpBxRgxs.Text = "Regexes";
@@ -245,7 +245,7 @@ namespace NmeaLogViewer
             this.rtbRegexes.Dock = System.Windows.Forms.DockStyle.Fill;
             this.rtbRegexes.Location = new System.Drawing.Point(3, 16);
             this.rtbRegexes.Name = "rtbRegexes";
-            this.rtbRegexes.Size = new System.Drawing.Size(236, 159);
+            this.rtbRegexes.Size = new System.Drawing.Size(236, 191);
             this.rtbRegexes.TabIndex = 0;
             this.rtbRegexes.Text = "GGA<=\\$G.GGA,(?<Utc>.*?),(?<Lat>.*?),N,(?<Lon>.*?),E,(?<Fix>.*?),(?<Sat>.*?),(?<D" +
     "op>.*?),(?<Height>.*?),M,(?<Geo>.*?),.*?\\*\n";
@@ -255,7 +255,7 @@ namespace NmeaLogViewer
             // splitter1
             // 
             this.splitter1.Dock = System.Windows.Forms.DockStyle.Bottom;
-            this.splitter1.Location = new System.Drawing.Point(3, 275);
+            this.splitter1.Location = new System.Drawing.Point(3, 401);
             this.splitter1.Name = "splitter1";
             this.splitter1.Size = new System.Drawing.Size(378, 3);
             this.splitter1.TabIndex = 3;
@@ -267,7 +267,7 @@ namespace NmeaLogViewer
             this.grpBxDataSelector.Dock = System.Windows.Forms.DockStyle.Left;
             this.grpBxDataSelector.Location = new System.Drawing.Point(0, 0);
             this.grpBxDataSelector.Name = "grpBxDataSelector";
-            this.grpBxDataSelector.Size = new System.Drawing.Size(133, 178);
+            this.grpBxDataSelector.Size = new System.Drawing.Size(133, 210);
             this.grpBxDataSelector.TabIndex = 4;
             this.grpBxDataSelector.TabStop = false;
             this.grpBxDataSelector.Text = "Preview";
@@ -278,7 +278,7 @@ namespace NmeaLogViewer
             this.trVwData.Dock = System.Windows.Forms.DockStyle.Fill;
             this.trVwData.Location = new System.Drawing.Point(3, 16);
             this.trVwData.Name = "trVwData";
-            this.trVwData.Size = new System.Drawing.Size(127, 159);
+            this.trVwData.Size = new System.Drawing.Size(127, 191);
             this.trVwData.TabIndex = 0;
             this.toolTip1.SetToolTip(this.trVwData, "Just a preview of correctly detected regexes, with fields");
             // 
@@ -287,17 +287,17 @@ namespace NmeaLogViewer
             this.panel2.Controls.Add(this.grpBxRgxs);
             this.panel2.Controls.Add(this.splitter2);
             this.panel2.Controls.Add(this.grpBxDataSelector);
-            this.panel2.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.panel2.Dock = System.Windows.Forms.DockStyle.Top;
             this.panel2.Location = new System.Drawing.Point(3, 97);
             this.panel2.Name = "panel2";
-            this.panel2.Size = new System.Drawing.Size(378, 178);
+            this.panel2.Size = new System.Drawing.Size(378, 210);
             this.panel2.TabIndex = 5;
             // 
             // splitter2
             // 
             this.splitter2.Location = new System.Drawing.Point(133, 0);
             this.splitter2.Name = "splitter2";
-            this.splitter2.Size = new System.Drawing.Size(3, 178);
+            this.splitter2.Size = new System.Drawing.Size(3, 210);
             this.splitter2.TabIndex = 5;
             this.splitter2.TabStop = false;
             // 
@@ -388,7 +388,7 @@ namespace NmeaLogViewer
             // tlStatusFiller
             // 
             this.tlStatusFiller.Name = "tlStatusFiller";
-            this.tlStatusFiller.Size = new System.Drawing.Size(191, 17);
+            this.tlStatusFiller.Size = new System.Drawing.Size(222, 17);
             this.tlStatusFiller.Spring = true;
             // 
             // prgBr1
@@ -401,9 +401,9 @@ namespace NmeaLogViewer
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(384, 429);
+            this.Controls.Add(this.grpBxStats);
             this.Controls.Add(this.panel2);
             this.Controls.Add(this.splitter1);
-            this.Controls.Add(this.grpBxStats);
             this.Controls.Add(this.grpBxInput);
             this.Controls.Add(this.toolStrip1);
             this.Controls.Add(this.statusStrip1);

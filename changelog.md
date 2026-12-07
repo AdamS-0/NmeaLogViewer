@@ -14,12 +14,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 
+## [0.10.0] 2026-12-07
+
+### Changed
+- redefined horizontal PlotCursor per PlotEx
+- render mechanism, now renders when there was a request, but not too often
+- VisBox library to v0.8.0, which supports now more optimized redrawing
+- small changes to speed up loading large files
+- LogView design, now Status output log is re sizable at first instead of Regex part 
+
+### Added
+- diffPlot which shows difference between data samples y[i] - y[i-1]
+- label with last render time
+- tooltips for LogView window
+- continuous refreshing checkbox in LogView window
+
+
 ## [0.9.0] 2026-12-02
 
 ### Added
 - histogram with activated via checkbox
 - statistics calculation activated via checkbox
-- PlotCursor of mean value (pink horizontal line on both his & mainm plots)
+- PlotCursor of mean value (pink horizontal line on both his & main plots)
 
 
 ## [0.8.0] 2026-12-01

@@ -162,11 +162,15 @@ namespace NmeaLogViewer {
                                         lines.Add( nmeaLine );
                                     }
                                 }
-                            } catch {  }
+                            } catch (Exception ex) {
+                                writeStatus( "Error during loading log file", "Error during loading: :" + ex.Message, clear: false );
+                            }
                             sbLine.Clear();
-                        }
-                        
-                        if ( sbLine.Length >= maxLineSize ) {
+                        } else if ( c == '$' ) {
+                            /* quick escape when there was another $ in the line! */
+                            sbLine.Clear();
+                            sbLine.Append( c );
+                        } else if ( sbLine.Length >= maxLineSize ) {
                             cntrLineOverflow++;
                             string strRet = sbLine.ToString();
                             sbLine.Clear();
