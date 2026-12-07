@@ -38,6 +38,7 @@ namespace NmeaLogViewer
         private System.Windows.Forms.CheckBox chkBxShowHist;
         private System.Windows.Forms.CheckBox chkBxPlotStats;
         private System.Windows.Forms.CheckBox chkBxPlotDiff;
+        private System.Windows.Forms.ToolStripLabel lblRefreshTime;
         
         /// <summary>
         /// Disposes resources used by the form.
@@ -67,6 +68,7 @@ namespace NmeaLogViewer
             this.grpBxOptions = new System.Windows.Forms.GroupBox();
             this.hScrlBrView = new System.Windows.Forms.HScrollBar();
             this.panel3 = new System.Windows.Forms.Panel();
+            this.chkBxPlotDiff = new System.Windows.Forms.CheckBox();
             this.chkBxPlotStats = new System.Windows.Forms.CheckBox();
             this.chkBxShowHist = new System.Windows.Forms.CheckBox();
             this.chkBxShowMarker = new System.Windows.Forms.CheckBox();
@@ -83,7 +85,7 @@ namespace NmeaLogViewer
             this.lblCursorBound = new System.Windows.Forms.ToolStripLabel();
             this.cmbBxCursorBound = new System.Windows.Forms.ToolStripComboBox();
             this.lblCursorData = new System.Windows.Forms.ToolStripLabel();
-            this.chkBxPlotDiff = new System.Windows.Forms.CheckBox();
+            this.lblRefreshTime = new System.Windows.Forms.ToolStripLabel();
             this.grpBxDataSelector.SuspendLayout();
             this.grpBxOptions.SuspendLayout();
             this.panel3.SuspendLayout();
@@ -175,6 +177,18 @@ namespace NmeaLogViewer
             this.panel3.Name = "panel3";
             this.panel3.Size = new System.Drawing.Size(323, 23);
             this.panel3.TabIndex = 8;
+            // 
+            // chkBxPlotDiff
+            // 
+            this.chkBxPlotDiff.AutoSize = true;
+            this.chkBxPlotDiff.Dock = System.Windows.Forms.DockStyle.Left;
+            this.chkBxPlotDiff.Location = new System.Drawing.Point(205, 0);
+            this.chkBxPlotDiff.Name = "chkBxPlotDiff";
+            this.chkBxPlotDiff.Size = new System.Drawing.Size(62, 23);
+            this.chkBxPlotDiff.TabIndex = 10;
+            this.chkBxPlotDiff.Text = "Diff [i-1]";
+            this.chkBxPlotDiff.UseVisualStyleBackColor = true;
+            this.chkBxPlotDiff.CheckedChanged += new System.EventHandler(this.ChkBxPlotDiffCheckedChanged);
             // 
             // chkBxPlotStats
             // 
@@ -323,7 +337,8 @@ namespace NmeaLogViewer
             this.toolStrip1.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
             this.lblCursorBound,
             this.cmbBxCursorBound,
-            this.lblCursorData});
+            this.lblCursorData,
+            this.lblRefreshTime});
             this.toolStrip1.LayoutStyle = System.Windows.Forms.ToolStripLayoutStyle.HorizontalStackWithOverflow;
             this.toolStrip1.Location = new System.Drawing.Point(116, 333);
             this.toolStrip1.Name = "toolStrip1";
@@ -348,17 +363,12 @@ namespace NmeaLogViewer
             this.lblCursorData.Size = new System.Drawing.Size(74, 22);
             this.lblCursorData.Text = "Cursor : {0;0}";
             // 
-            // chkBxPlotDiff
+            // lblRefreshTime
             // 
-            this.chkBxPlotDiff.AutoSize = true;
-            this.chkBxPlotDiff.Dock = System.Windows.Forms.DockStyle.Left;
-            this.chkBxPlotDiff.Location = new System.Drawing.Point(205, 0);
-            this.chkBxPlotDiff.Name = "chkBxPlotDiff";
-            this.chkBxPlotDiff.Size = new System.Drawing.Size(62, 23);
-            this.chkBxPlotDiff.TabIndex = 10;
-            this.chkBxPlotDiff.Text = "Diff [i-1]";
-            this.chkBxPlotDiff.UseVisualStyleBackColor = true;
-            this.chkBxPlotDiff.CheckedChanged += new System.EventHandler(this.ChkBxPlotDiffCheckedChanged);
+            this.lblRefreshTime.Alignment = System.Windows.Forms.ToolStripItemAlignment.Right;
+            this.lblRefreshTime.Name = "lblRefreshTime";
+            this.lblRefreshTime.Size = new System.Drawing.Size(64, 22);
+            this.lblRefreshTime.Text = "0:00:00.160";
             // 
             // LogView
             // 

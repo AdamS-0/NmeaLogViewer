@@ -130,7 +130,7 @@ namespace NmeaLogViewer {
             int cntrLineOverflow = 0;
             long numBytes = 0;
             
-            byte[] buffer = new byte[128 * 1024];
+            byte[] buffer = new byte[512 * 1024];
             StringBuilder sbLine = new StringBuilder();
             int readBytes = -1;
             using ( FileStream fs = new FileStream( filePath, FileMode.Open, FileAccess.Read ) ) {

@@ -8,6 +8,7 @@
  */
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -95,10 +96,14 @@ namespace NmeaLogViewer {
         void LogViewFormClosed(object sender, FormClosedEventArgs e) {
             _rgxs = null;
             foreach (Control control in pCharts.Controls) {
-                if ( control.GetType() != typeof(PlotEx) ) { continue; }
+                if ( control.GetType() != typeof(PlotEx) ) {
+                    control.Dispose();
+                    continue;
+                }
                 PlotEx plotEx = control as PlotEx;
                 try {
                     plotEx.plot.Dispose();
+                    plotEx.plotHist.Dispose();
                 } catch {}
             }
             
@@ -106,10 +111,28 @@ namespace NmeaLogViewer {
         }
         
         private bool _requiredRefresh = false;
+        private DateTime _requestRefreshStart = DateTime.Now;
+        private TimeSpan _lastRefreshingTime = new TimeSpan( 0 );
+        private TimeSpan _timeSpanMaxAllowed = new TimeSpan(0, 0, 0, 0, 500);
+        private void RequestRefresh() {
+            _requestRefreshStart = DateTime.Now;
+            _requiredRefresh = true;
+        }
+        
         void _timerRefresh_Tick(object sender, EventArgs e) {
             if ( !_requiredRefresh ) { return; }
-            _requiredRefresh = false;
+            
+            if ( _lastRefreshingTime.TotalMilliseconds > _timeSpanMaxAllowed.TotalMilliseconds ) {
+                if ( ( DateTime.Now - _requestRefreshStart ).TotalMilliseconds < 500 ) { return; }
+            }
+            
+            Stopwatch sw = new Stopwatch();
+            sw.Start();
             this.RefreshPlots();
+            sw.Stop();
+            _lastRefreshingTime = sw.Elapsed;
+            lblRefreshTime.Text = _lastRefreshingTime.ToString();
+            _requiredRefresh = false;
         }
         
         bool _internalChange = false;
@@ -159,10 +182,11 @@ namespace NmeaLogViewer {
             
             _axisLimitsX.Min = (float)( hScrlBrView.Value );
             _axisLimitsX.Max = _axisLimitsX.Min + (float)( hScrlBrView.LargeChange );
-            RefreshPlots();
+//            RefreshPlots();
             nudLineStart.Value = (int)_axisLimitsX.Min;
             nudLineStop .Value = (int)_axisLimitsX.Max;
             _internalChange = false;
+            RequestRefresh();
         }
         
         
@@ -194,7 +218,7 @@ namespace NmeaLogViewer {
                 _axisLimitsX.Max = _axisLimitsX.Min + (float)( hScrlBrView.LargeChange );
                 try { nudLineStart.Value = (int)_axisLimitsX.Min; } catch {}
                 try { nudLineStop .Value = (int)_axisLimitsX.Max; } catch {}
-                if ( !_internalChange ) { RefreshPlots(); }
+                if ( !_internalChange ) { RequestRefresh(); }
             }
         }
         
@@ -308,7 +332,7 @@ namespace NmeaLogViewer {
                 (Plot.PlotCursorBound)cmbBxCursorBound.SelectedIndex
                );
             cursorVert.Value = cursorData.X;
-            _requiredRefresh = true;
+            RequestRefresh();
             lblCursorData.Text = "Cursor: " + cursorData.ToString();
             
             if ( plot.Tag == null ) { return; }
@@ -432,7 +456,7 @@ namespace NmeaLogViewer {
             
             pCharts.ResumeLayout();
         }
-
+        
         void plotEx__lblStatictics_SizeChanged(object sender, EventArgs e) {
             Label lblSender = sender as Label;
             foreach (Control control in pCharts.Controls) {
@@ -441,8 +465,7 @@ namespace NmeaLogViewer {
                 if ( plotEx._lblStatictics == lblSender ) { continue; }
                 plotEx._lblStatictics.Width = lblSender.Width;
             }
-            RefreshPlots();
-            _requiredRefresh = true;
+            RequestRefresh();
         }
         
         void plotEx_plotHist_SizeChanged(object sender, EventArgs e) {
@@ -453,8 +476,7 @@ namespace NmeaLogViewer {
                 if ( plotEx.plotHist == plotSender ) { continue; }
                 plotEx.HistPlotWidth = plotSender.Width;
             }
-            RefreshPlots();
-            _requiredRefresh = true;
+            RequestRefresh();
         }
         
         void BtnRefreshClick ( object sender, EventArgs e ) {
@@ -462,16 +484,12 @@ namespace NmeaLogViewer {
         }
         
         void PChartsSizeChanged ( object sender, EventArgs e ) {
-            RefreshPlots();
+            RequestRefresh();
         }
         
         void Plot_SizeChanged ( object sender, EventArgs e ) {
             if ( sender.GetType() != typeof( PlotEx ) ) { return; }
-            try {
-                _requiredRefresh = true;
-//                PlotEx plotEx = sender as PlotEx;
-//                plotEx.plot.Draw();
-            } catch {}
+            RequestRefresh();
         }
         
         void BtnSyncDataClick(object sender, EventArgs e) {
@@ -490,7 +508,7 @@ namespace NmeaLogViewer {
                     }
                 } catch {}
             }
-            RefreshPlots();
+            RequestRefresh();
         }
         
         void ChkBxShowHistCheckedChanged(object sender, EventArgs e) {
@@ -499,7 +517,7 @@ namespace NmeaLogViewer {
                 PlotEx plotEx = control as PlotEx;
                 plotEx.ShowHistogram = chkBxShowHist.Checked;
             }
-            _requiredRefresh = true;
+            RequestRefresh();
         }
         
         void ChkBxPlotStatsCheckedChanged(object sender, EventArgs e) {
@@ -508,7 +526,7 @@ namespace NmeaLogViewer {
                 PlotEx plotEx = control as PlotEx;
                 plotEx.ShowStatistic = chkBxPlotStats.Checked;
             }
-            _requiredRefresh = true;
+            RequestRefresh();
         }
         
         void ChkBxPlotDiffCheckedChanged(object sender, EventArgs e) {

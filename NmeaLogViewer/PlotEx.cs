@@ -137,9 +137,7 @@ namespace NmeaLogViewer {
             if ( _histY == null )   { _histY = new List<float>( _histGroupNo ); }
             else                    { _histY.Clear(); }
             
-            for ( int idx = 0; idx < _histGroupNo; idx++ ) {
-                _histX.Add( 0 );
-            }
+            for ( int idx = 0; idx < _histGroupNo; idx++ ) { _histX.Add( 0 ); }
             
             float histGroupLength = (float)( ( plotMain.AxisLimitsY.Max - plotMain.AxisLimitsY.Min ) / ( _histGroupNo ) );
             for ( int idx = 0; idx < _histGroupNo; idx++ ) {
@@ -153,11 +151,14 @@ namespace NmeaLogViewer {
             if ( plotMain.Series[0].dataX.Count != plotMain.Series[0].dataY.Count ) { return; }
             
             if ( _showHist ) {
+                float dataXi = 0.0f, dataYi = 0.0f;
                 for ( int idx = 0; idx < plotMain.Series[0].dataX.Count; idx++ ) {
-                    if ( plotMain.Series[0].dataX[idx] < tagXMin ) { continue; }
-                    if ( plotMain.Series[0].dataX[idx] > tagXMax ) { continue; }
-                    if ( plotMain.Series[0].dataY[idx] < plotMain.AxisLimitsY.Min ) { continue; }
-                    if ( plotMain.Series[0].dataY[idx] > plotMain.AxisLimitsY.Max ) { continue; }
+                    dataXi = plotMain.Series[0].dataX[idx];
+                    if ( dataXi < tagXMin ) { continue; }
+                    if ( dataXi > tagXMax ) { continue; }
+                    dataYi = plotMain.Series[0].dataY[idx];
+                    if ( dataYi < plotMain.AxisLimitsY.Min ) { continue; }
+                    if ( dataYi > plotMain.AxisLimitsY.Max ) { continue; }
                     /* This data point is currently on a plot */
                     float dY = (float)( plotMain.Series[0].dataY[idx] - plotMain.AxisLimitsY.Min );
                     int grpId = (int)( dY / histGroupLength );
@@ -166,13 +167,18 @@ namespace NmeaLogViewer {
                     _histX[grpId]++;
                 }
                 plotHist.Refresh();
+                
+                int totalNumberOfDrawnDots = 0;
+                for ( int idx = 0; idx < _histX.Count; idx++ ) {
+                    totalNumberOfDrawnDots += (int)_histX[idx];
+                }
+                plotHist.Title += " |" + totalNumberOfDrawnDots + "|";
             }
-            UpdateStats( tagXMin, tagXMax );
+            
+            if ( _showStats ) { UpdateStats( tagXMin, tagXMax ); }
         }
         
         public void UpdateStats(float tagXMin, float tagXMax) {
-            if ( !_showStats ) { return; }
-            
             if ( plotMain.Series == null ) { return; }
             if ( plotMain.Series.Count == 0 ) { return; }
             if ( plotMain.Series[0].dataX.Count != plotMain.Series[0].dataY.Count ) { return; }
@@ -182,18 +188,21 @@ namespace NmeaLogViewer {
             _mean = 0;
             _stdDev = 0;
             _noSamples = 0;
+            float dataXi = 0.0f, dataYi = 0.0f;
+            double valI = 0;
             for ( int idx = 0; idx < plotMain.Series[0].dataX.Count; idx++ ) {
-                if ( plotMain.Series[0].dataX[idx] < tagXMin ) { continue; }
-                if ( plotMain.Series[0].dataX[idx] > tagXMax ) { continue; }
-                if ( plotMain.Series[0].dataY[idx] < plotMain.AxisLimitsY.Min ) { continue; }
-                if ( plotMain.Series[0].dataY[idx] > plotMain.AxisLimitsY.Max ) { continue; }
+                dataXi = plotMain.Series[0].dataX[idx];
+                if ( dataXi < tagXMin ) { continue; }
+                if ( dataXi > tagXMax ) { continue; }
+                dataYi = plotMain.Series[0].dataY[idx];
+                if ( dataYi < plotMain.AxisLimitsY.Min ) { continue; }
+                if ( dataYi > plotMain.AxisLimitsY.Max ) { continue; }
                 /* This data point is currently on a plot */
-                
                 _noSamples++;
-                if ( _valMin > plotMain.Series[0].dataY[idx] ) { _valMin = plotMain.Series[0].dataY[idx]; }
-                if ( _valMax < plotMain.Series[0].dataY[idx] ) { _valMax = plotMain.Series[0].dataY[idx]; }
-                _mean += plotMain.Series[0].dataY[idx];
-                double valI = plotMain.Series[0].dataY[idx];
+                if ( _valMin > dataYi ) { _valMin = dataYi; }
+                if ( _valMax < dataYi ) { _valMax = dataYi; }
+                _mean += dataYi;
+                valI = dataYi;
                 _stdDev += valI * valI;
             }
             _mean /= _noSamples;
