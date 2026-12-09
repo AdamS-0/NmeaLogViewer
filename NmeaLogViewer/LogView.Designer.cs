@@ -41,6 +41,8 @@ namespace NmeaLogViewer
         private System.Windows.Forms.ToolStripLabel lblRefreshTime;
         private System.Windows.Forms.CheckBox chkBxRequiredRefreshEverytime;
         private System.Windows.Forms.ToolTip toolTip1;
+        private System.Windows.Forms.VScrollBar vScrlBrCharts;
+        private System.Windows.Forms.Panel pChartsParent;
         
         /// <summary>
         /// Disposes resources used by the form.
@@ -83,7 +85,9 @@ namespace NmeaLogViewer
             this.lblLogStart = new System.Windows.Forms.Label();
             this.nudLineStart = new System.Windows.Forms.NumericUpDown();
             this.grpBxCharts = new System.Windows.Forms.GroupBox();
+            this.pChartsParent = new System.Windows.Forms.Panel();
             this.pCharts = new System.Windows.Forms.Panel();
+            this.vScrlBrCharts = new System.Windows.Forms.VScrollBar();
             this.splitter1 = new System.Windows.Forms.Splitter();
             this.toolStrip1 = new System.Windows.Forms.ToolStrip();
             this.lblCursorBound = new System.Windows.Forms.ToolStripLabel();
@@ -99,6 +103,7 @@ namespace NmeaLogViewer
             this.panel1.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.nudLineStart)).BeginInit();
             this.grpBxCharts.SuspendLayout();
+            this.pChartsParent.SuspendLayout();
             this.toolStrip1.SuspendLayout();
             this.SuspendLayout();
             // 
@@ -331,7 +336,8 @@ namespace NmeaLogViewer
             // 
             // grpBxCharts
             // 
-            this.grpBxCharts.Controls.Add(this.pCharts);
+            this.grpBxCharts.Controls.Add(this.pChartsParent);
+            this.grpBxCharts.Controls.Add(this.vScrlBrCharts);
             this.grpBxCharts.Dock = System.Windows.Forms.DockStyle.Fill;
             this.grpBxCharts.Location = new System.Drawing.Point(116, 3);
             this.grpBxCharts.Name = "grpBxCharts";
@@ -340,15 +346,32 @@ namespace NmeaLogViewer
             this.grpBxCharts.TabStop = false;
             this.grpBxCharts.Text = "Chart";
             // 
+            // pChartsParent
+            // 
+            this.pChartsParent.Controls.Add(this.pCharts);
+            this.pChartsParent.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.pChartsParent.Location = new System.Drawing.Point(3, 16);
+            this.pChartsParent.Name = "pChartsParent";
+            this.pChartsParent.Size = new System.Drawing.Size(542, 248);
+            this.pChartsParent.TabIndex = 2;
+            this.pChartsParent.Resize += new System.EventHandler(this.PChartsParentResize);
+            // 
             // pCharts
             // 
-            this.pCharts.AutoScroll = true;
-            this.pCharts.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.pCharts.Location = new System.Drawing.Point(3, 16);
+            this.pCharts.Location = new System.Drawing.Point(20, 14);
             this.pCharts.Name = "pCharts";
-            this.pCharts.Size = new System.Drawing.Size(559, 248);
+            this.pCharts.Size = new System.Drawing.Size(215, 153);
             this.pCharts.TabIndex = 0;
             this.pCharts.SizeChanged += new System.EventHandler(this.PChartsSizeChanged);
+            // 
+            // vScrlBrCharts
+            // 
+            this.vScrlBrCharts.Dock = System.Windows.Forms.DockStyle.Right;
+            this.vScrlBrCharts.Location = new System.Drawing.Point(545, 16);
+            this.vScrlBrCharts.Name = "vScrlBrCharts";
+            this.vScrlBrCharts.Size = new System.Drawing.Size(17, 248);
+            this.vScrlBrCharts.TabIndex = 1;
+            this.vScrlBrCharts.ValueChanged += new System.EventHandler(this.VScrlBrChartsValueChanged);
             // 
             // splitter1
             // 
@@ -426,6 +449,7 @@ namespace NmeaLogViewer
             this.panel1.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)(this.nudLineStart)).EndInit();
             this.grpBxCharts.ResumeLayout(false);
+            this.pChartsParent.ResumeLayout(false);
             this.toolStrip1.ResumeLayout(false);
             this.toolStrip1.PerformLayout();
             this.ResumeLayout(false);

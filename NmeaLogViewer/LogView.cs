@@ -39,10 +39,16 @@ namespace NmeaLogViewer {
         
         public LogView(string fileName = "") {
             InitializeComponent();
+            pCharts.Top = 0;
+            pCharts.Left = 0;
+            pCharts.MouseWheel += plot_MouseWheel;
+            updatePChartsWidth();
+            updateVScrlBrCharts();
             Text = "LogView: " + fileName;
             nudLineStart.Value = 0;
             nudLineStop.Value = 10;
             hScrlBrView.MouseWheel += hScrlBr_mouseWheel;
+            vScrlBrCharts.MouseWheel += VScrlBrCharts_mouseWheel;
             InitCmbBxBoundCursorValues();
         }
         
@@ -122,6 +128,7 @@ namespace NmeaLogViewer {
         }
         
         void _timerRefresh_Tick(object sender, EventArgs e) {
+            updateCursor();
             if ( !_requiredRefresh ) { return; }
             
             if ( _lastRefreshingTime.TotalMilliseconds > _timeSpanMaxAllowed.TotalMilliseconds ) {
@@ -137,14 +144,52 @@ namespace NmeaLogViewer {
             _requiredRefresh = false;
         }
         
+        private bool _lastPressedLShift = false;
+        private void updateCursor() {
+            bool LCtrlPressed = false;
+            bool LShiftPressed = false;
+            
+            if( GetAsyncKeyState( Keys.LShiftKey ) != 0 ) { LShiftPressed = true; }
+            
+            if ( LShiftPressed ) {
+                if ( GetAsyncKeyState( Keys.LControlKey  ) != 0 ) { LCtrlPressed = true; }
+                Cursor = LCtrlPressed ? Cursors.SizeWE : Cursors.NoMoveHoriz;
+            } else {
+                if ( _lastPressedLShift ) { Cursor = Cursors.Arrow; }
+            }
+            _lastPressedLShift = LShiftPressed;
+        }
+        
         bool _internalChange = false;
         private void hScrlBr_mouseWheel(object sender, MouseEventArgs e) {
+            OnScroll( e.Delta, false, scrollHorizontal: true );
+        }
+
+        void plot_MouseWheel(object sender, MouseEventArgs e) {
             OnScroll( e.Delta );
         }
         
-        private void OnScroll(int MouseWheelDelta) {
+        private void OnScroll(int mouseWheelDelta, bool scrollVertical = false, bool scrollHorizontal = false) {
+            bool LShiftPressed = false;
+            
+            if ( GetAsyncKeyState( Keys.LShiftKey ) != 0 ) { LShiftPressed = true; }
+            LShiftPressed |= scrollHorizontal;
+            
+            if ( scrollVertical ) { LShiftPressed = false; }
+            
+            if ( LShiftPressed ) {
+                /* MouseWheel operates on horizontal axis */
+                OnScroll_horizontal( mouseWheelDelta );
+            } else {
+                /* MouseWheel operates on vertical axis */
+                OnScroll_vertical( mouseWheelDelta );
+            }
+            
+        }
+        
+        private void OnScroll_horizontal(int mouseWheelDelta) {
             bool LCtrlPressed = false;
-            if( GetAsyncKeyState( Keys.LControlKey ) != 0 ) { LCtrlPressed = true; }
+            if( GetAsyncKeyState( Keys.LControlKey  ) != 0 ) { LCtrlPressed = true; }
             
             int xMin = hScrlBrView .Value;
             int xDst = hScrlBrView .LargeChange;
@@ -160,12 +205,12 @@ namespace NmeaLogViewer {
             
             if ( LCtrlPressed ) {
                 /* Zoom in/out */
-                if ( MouseWheelDelta < 0 )  { xDst = ( xDst * 11 ) / 10; }
+                if ( mouseWheelDelta < 0 )  { xDst = ( xDst * 11 ) / 10; }
                 else                        { xDst = ( xDst *  9 ) / 10; }
                 if ( xDst < 10 ) { xDst = 10; }
             } else {
                 /* Move */
-                xZoomPoint += ( ( MouseWheelDelta > 0 ? -1 : 1 ) * hScrlBrView.LargeChange / 8 );
+                xZoomPoint += ( ( mouseWheelDelta > 0 ? -1 : 1 ) * hScrlBrView.LargeChange / 8 );
             }
             
             if ( xDst >= _linesNo ) { xDst = _linesNo - 1; }
@@ -184,13 +229,23 @@ namespace NmeaLogViewer {
             
             _axisLimitsX.Min = (float)( hScrlBrView.Value );
             _axisLimitsX.Max = _axisLimitsX.Min + (float)( hScrlBrView.LargeChange );
-//            RefreshPlots();
             nudLineStart.Value = (int)_axisLimitsX.Min;
             nudLineStop .Value = (int)_axisLimitsX.Max;
             _internalChange = false;
-            RequestRefresh();
+            RequestRefresh( forceRefresh: true);
         }
         
+        private void OnScroll_vertical(int mouseWheelDelta) {
+            int newVScrlValue = vScrlBrCharts.Value;
+            int delta = mouseWheelDelta > 0 ? -1 : 1;
+            newVScrlValue += ( delta * pChartsParent.Height )/6;
+            
+            int upperLimit = vScrlBrCharts.Maximum - pChartsParent.Height;
+            if ( newVScrlValue >= upperLimit ) { newVScrlValue = upperLimit; }
+            if ( newVScrlValue < 0 ) { newVScrlValue = 0; }
+            vScrlBrCharts.Value = newVScrlValue;
+            
+        }
         
         void NudLineStartValueChanged ( object sender, EventArgs e ) {
 //            if ( !_internalChange ) {
@@ -220,7 +275,7 @@ namespace NmeaLogViewer {
                 _axisLimitsX.Max = _axisLimitsX.Min + (float)( hScrlBrView.LargeChange );
                 try { nudLineStart.Value = (int)_axisLimitsX.Min; } catch {}
                 try { nudLineStop .Value = (int)_axisLimitsX.Max; } catch {}
-                if ( !_internalChange ) { RequestRefresh(); }
+                if ( !_internalChange ) { RequestRefresh( forceRefresh: true); }
             }
         }
         
@@ -304,7 +359,8 @@ namespace NmeaLogViewer {
                 TreeNode nodeChild = trVwData.Nodes[idx];
                 TryAddDataWhenChecked( ref nodeChild, ref isFirstPlot );
             }
-            
+            updatePChartsHeight();
+            vScrlBrCharts.Value = 0;
             /* Resume layouts forces to RefreshPlots by changing its sizes */
             pCharts.ResumeLayout();
         }
@@ -430,7 +486,7 @@ namespace NmeaLogViewer {
             pCharts.Controls.Add( plotEx );
             plotEx.BringToFront();
             plotEx.Resize += Plot_SizeChanged;
-            plot.MouseWheel += hScrlBr_mouseWheel;
+            plot.MouseWheel += plot_MouseWheel;;
             
             Splitter splitter = new Splitter();
             pCharts.Controls.Add( splitter );
@@ -444,7 +500,6 @@ namespace NmeaLogViewer {
         }
         
         private void RefreshPlots() {
-            Text = _requiredRefreshForce.ToString();
             pCharts.SuspendLayout();
             
             foreach (Control control in pCharts.Controls) {
@@ -508,6 +563,7 @@ namespace NmeaLogViewer {
         void Plot_SizeChanged ( object sender, EventArgs e ) {
             if ( sender.GetType() != typeof( PlotEx ) ) { return; }
             RequestRefresh();
+            updatePChartsHeight();
         }
         
         void BtnSyncDataClick(object sender, EventArgs e) {
@@ -526,7 +582,7 @@ namespace NmeaLogViewer {
                     }
                 } catch {}
             }
-            RequestRefresh();
+            RequestRefresh( forceRefresh: true );
         }
         
         void ChkBxShowHistCheckedChanged(object sender, EventArgs e) {
@@ -554,6 +610,39 @@ namespace NmeaLogViewer {
         
         public void NewDataAvailable() {
             btnSyncData.BackColor = Color.Yellow;
+        }
+        
+        
+        void PChartsParentResize(object sender, EventArgs e) {
+            updatePChartsWidth();
+            updateVScrlBrCharts();
+        }
+        
+        void VScrlBrCharts_mouseWheel(object sender, MouseEventArgs e) {
+            OnScroll( e.Delta, scrollVertical: true );
+        }
+        
+        private void updatePChartsWidth() {
+            pCharts.Width = pChartsParent.Width;
+        }
+        
+        private void updatePChartsHeight() {
+            int totalHeight = 0;
+            foreach( Control ctrl in pCharts.Controls ) {
+                totalHeight += ctrl.Height;
+            }
+            pCharts.Height = totalHeight + 200;
+            updateVScrlBrCharts();
+        }
+        
+        private void updateVScrlBrCharts() {
+            vScrlBrCharts.Minimum = 0;
+            vScrlBrCharts.Maximum = pCharts.Height;
+            vScrlBrCharts.LargeChange = pChartsParent.Height;
+            vScrlBrCharts.Value = -pCharts.Top;
+        }
+        void VScrlBrChartsValueChanged(object sender, EventArgs e) {
+            pCharts.Top = -vScrlBrCharts.Value;
         }
         
         
