@@ -90,6 +90,7 @@ namespace NmeaLogViewer {
             
             plotHist.gridX.Autoscale = true;
             plotHist.gridY.Autoscale = true;
+            plotHist.gridY.ShowLables= false;
             
             plotHist.Width = _histPlotWidth;
             

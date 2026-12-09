@@ -14,6 +14,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 
+## [0.11.0] 2026-12-09
+
+### Fixed
+- scrolling as moving and resizing on horizontal (with LShift = move, LShift + LCtrl = zoom)
+- splitter bar on main window
+
+### Changed
+- hist color
+- updated VisBox library
+
+### Added
+- more information to README.md
+
+
 ## [0.10.0] 2026-12-07
 
 ### Changed
