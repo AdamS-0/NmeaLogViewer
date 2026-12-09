@@ -210,7 +210,7 @@ namespace NmeaLogViewer
             // 
             this.grpBxStats.Controls.Add(this.rtbStatus);
             this.grpBxStats.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.grpBxStats.Location = new System.Drawing.Point(3, 307);
+            this.grpBxStats.Location = new System.Drawing.Point(3, 310);
             this.grpBxStats.Name = "grpBxStats";
             this.grpBxStats.Size = new System.Drawing.Size(378, 94);
             this.grpBxStats.TabIndex = 1;
@@ -254,8 +254,8 @@ namespace NmeaLogViewer
             // 
             // splitter1
             // 
-            this.splitter1.Dock = System.Windows.Forms.DockStyle.Bottom;
-            this.splitter1.Location = new System.Drawing.Point(3, 401);
+            this.splitter1.Dock = System.Windows.Forms.DockStyle.Top;
+            this.splitter1.Location = new System.Drawing.Point(3, 307);
             this.splitter1.Name = "splitter1";
             this.splitter1.Size = new System.Drawing.Size(378, 3);
             this.splitter1.TabIndex = 3;
@@ -402,8 +402,8 @@ namespace NmeaLogViewer
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(384, 429);
             this.Controls.Add(this.grpBxStats);
-            this.Controls.Add(this.panel2);
             this.Controls.Add(this.splitter1);
+            this.Controls.Add(this.panel2);
             this.Controls.Add(this.grpBxInput);
             this.Controls.Add(this.toolStrip1);
             this.Controls.Add(this.statusStrip1);

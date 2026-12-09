@@ -80,7 +80,7 @@ namespace NmeaLogViewer {
         
         public PlotEx() {
             InitializeComponent();
-            _seriesHist = new VisBox.Series( ref _histX, ref _histY, new VisBox.Marker(Color.Red, ' '), new Pen( Color.DarkSlateBlue ) );
+            _seriesHist = new VisBox.Series( ref _histX, ref _histY, new VisBox.Marker(Color.Red, ' '), new Pen( Color.Indigo ) );
             plotMain.Dock = DockStyle.Fill;
             plotHist.Dock = DockStyle.Right;
             

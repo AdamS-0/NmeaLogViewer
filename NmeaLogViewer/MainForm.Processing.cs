@@ -77,7 +77,7 @@ namespace NmeaLogViewer {
             
             string strStatus = "";
             foreach ( KeyValuePair<string, int> item in counts ) {
-                strStatus += string.Format( "{0}: {1}\r\n", item.Key, item.Value );
+                strStatus += string.Format( "{0}: {1}\r\n", item.Key, item.Value.ToString("### ###") );
             }
             writeStatus( "Log loaded successfully", "===== Nme counts =====\r\n" + strStatus, clear: false );
         }
@@ -206,16 +206,16 @@ namespace NmeaLogViewer {
                 System.Globalization.CultureInfo.InvariantCulture).Replace(",", " ") + " B";
             
             string strStatus =
-                "         Size: " + strNumBytes + ".\r\n" +
-                "        Lines: " + idxLine + ".\r\n" +
-                "Lines ovrflow: " + cntrLineOverflow + ".\r\n" +
-                "       CHK ok: " + cntrs.ChkOk + ".\r\n" +
-                "      CHK nok: " + cntrs.ChkNok + ".\r\n" +
-                "Incorrect syntax: " + cntrs.IncorrectSyntax + ".\r\n" +
-                "  Missing '$': " + cntrs.MissingDollar + ".\r\n" +
-                "  Missing '*': " + cntrs.MissingAsterix + ".\r\n" +
-                "  Missing CHK: " + cntrs.MissingChk + ".\r\n" +
-                "    Read time: " + TimeSpanToHHMMSSmmm( sw.Elapsed ) + ".\r\n";
+                "            Size: " + strNumBytes + ".\r\n" +
+                "           Lines: " + idxLine.ToString("### ##0") + ".\r\n" +
+                "   Lines ovrflow: " + cntrLineOverflow.ToString("### ##0") + ".\r\n" +
+                "          CHK ok: " + cntrs.ChkOk.ToString("### ##0") + ".\r\n" +
+                "         CHK nok: " + cntrs.ChkNok.ToString("### ##0") + ".\r\n" +
+                "Incorrect syntax: " + cntrs.IncorrectSyntax.ToString("### ##0") + ".\r\n" +
+                "     Missing '$': " + cntrs.MissingDollar.ToString("### ##0") + ".\r\n" +
+                "     Missing '*': " + cntrs.MissingAsterix.ToString("### ##0") + ".\r\n" +
+                "     Missing CHK: " + cntrs.MissingChk.ToString("### ##0") + ".\r\n" +
+                "       Read time: " + TimeSpanToHHMMSSmmm( sw.Elapsed ) + ".\r\n";
             
             writeStatus( "Log loaded successfully", strStatus, clear: false );
         }

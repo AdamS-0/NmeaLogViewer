@@ -437,10 +437,14 @@ namespace NmeaLogViewer {
             splitter.Dock = DockStyle.Top;
             splitter.Height = 5;
             splitter.BringToFront();
+            
+            _requiredRefreshForce = true;
+            
             return plot;
         }
         
         private void RefreshPlots() {
+            Text = _requiredRefreshForce.ToString();
             pCharts.SuspendLayout();
             
             foreach (Control control in pCharts.Controls) {
@@ -452,11 +456,11 @@ namespace NmeaLogViewer {
                 if ( control.GetType() != typeof(PlotEx) ) { continue; }
                 PlotEx plotEx = control as PlotEx;
                 try {
-                    plotEx.plot.DrawForced(chkBxRequiredRefreshEverytime.Checked | _requiredRefreshForce);
+                    plotEx.plot.Draw(chkBxRequiredRefreshEverytime.Checked | _requiredRefreshForce);
                     if ( _requiredRefreshForce ) {
                         plotEx.UpdateHist( (float)plotEx.plot.AxisLimitsX.Min, (float)plotEx.plot.AxisLimitsX.Max );
                     }
-                    plotEx.plotHist.DrawForced(chkBxRequiredRefreshEverytime.Checked | _requiredRefreshForce);
+                    plotEx.plotHist.Draw(chkBxRequiredRefreshEverytime.Checked | _requiredRefreshForce);
                 } catch {}
             }
             _requiredRefreshForce = false;
