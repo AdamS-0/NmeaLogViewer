@@ -43,6 +43,9 @@ namespace NmeaLogViewer
         private System.Windows.Forms.ToolTip toolTip1;
         private System.Windows.Forms.VScrollBar vScrlBrCharts;
         private System.Windows.Forms.Panel pChartsParent;
+        private System.Windows.Forms.CheckBox chkBxUseUtcInsteadOfLineId;
+        private System.Windows.Forms.ToolStripLabel lblUtcFormat;
+        private System.Windows.Forms.ToolStripTextBox txtBxUtcFormat;
         
         /// <summary>
         /// Disposes resources used by the form.
@@ -73,6 +76,7 @@ namespace NmeaLogViewer
             this.grpBxOptions = new System.Windows.Forms.GroupBox();
             this.hScrlBrView = new System.Windows.Forms.HScrollBar();
             this.panel3 = new System.Windows.Forms.Panel();
+            this.chkBxUseUtcInsteadOfLineId = new System.Windows.Forms.CheckBox();
             this.chkBxRequiredRefreshEverytime = new System.Windows.Forms.CheckBox();
             this.chkBxPlotDiff = new System.Windows.Forms.CheckBox();
             this.chkBxPlotStats = new System.Windows.Forms.CheckBox();
@@ -94,6 +98,8 @@ namespace NmeaLogViewer
             this.cmbBxCursorBound = new System.Windows.Forms.ToolStripComboBox();
             this.lblCursorData = new System.Windows.Forms.ToolStripLabel();
             this.lblRefreshTime = new System.Windows.Forms.ToolStripLabel();
+            this.lblUtcFormat = new System.Windows.Forms.ToolStripLabel();
+            this.txtBxUtcFormat = new System.Windows.Forms.ToolStripTextBox();
             this.toolTip1 = new System.Windows.Forms.ToolTip(this.components);
             this.grpBxDataSelector.SuspendLayout();
             this.grpBxOptions.SuspendLayout();
@@ -182,6 +188,7 @@ namespace NmeaLogViewer
             // 
             // panel3
             // 
+            this.panel3.Controls.Add(this.chkBxUseUtcInsteadOfLineId);
             this.panel3.Controls.Add(this.chkBxRequiredRefreshEverytime);
             this.panel3.Controls.Add(this.chkBxPlotDiff);
             this.panel3.Controls.Add(this.chkBxPlotStats);
@@ -192,6 +199,19 @@ namespace NmeaLogViewer
             this.panel3.Name = "panel3";
             this.panel3.Size = new System.Drawing.Size(423, 23);
             this.panel3.TabIndex = 8;
+            // 
+            // chkBxUseUtcInsteadOfLineId
+            // 
+            this.chkBxUseUtcInsteadOfLineId.AutoSize = true;
+            this.chkBxUseUtcInsteadOfLineId.Dock = System.Windows.Forms.DockStyle.Left;
+            this.chkBxUseUtcInsteadOfLineId.Location = new System.Drawing.Point(375, 0);
+            this.chkBxUseUtcInsteadOfLineId.Name = "chkBxUseUtcInsteadOfLineId";
+            this.chkBxUseUtcInsteadOfLineId.Size = new System.Drawing.Size(48, 23);
+            this.chkBxUseUtcInsteadOfLineId.TabIndex = 12;
+            this.chkBxUseUtcInsteadOfLineId.Text = "UTC";
+            this.toolTip1.SetToolTip(this.chkBxUseUtcInsteadOfLineId, "Use UTC instead of LineId on GridX");
+            this.chkBxUseUtcInsteadOfLineId.UseVisualStyleBackColor = true;
+            this.chkBxUseUtcInsteadOfLineId.CheckedChanged += new System.EventHandler(this.ChkBxUseUtcInsteadOfLineIdCheckedChanged);
             // 
             // chkBxRequiredRefreshEverytime
             // 
@@ -388,7 +408,9 @@ namespace NmeaLogViewer
             this.lblCursorBound,
             this.cmbBxCursorBound,
             this.lblCursorData,
-            this.lblRefreshTime});
+            this.lblRefreshTime,
+            this.lblUtcFormat,
+            this.txtBxUtcFormat});
             this.toolStrip1.LayoutStyle = System.Windows.Forms.ToolStripLayoutStyle.HorizontalStackWithOverflow;
             this.toolStrip1.Location = new System.Drawing.Point(116, 333);
             this.toolStrip1.Name = "toolStrip1";
@@ -423,6 +445,22 @@ namespace NmeaLogViewer
             this.lblRefreshTime.Size = new System.Drawing.Size(64, 22);
             this.lblRefreshTime.Text = "0:00:00.160";
             this.lblRefreshTime.ToolTipText = "Rendering time of last char sets, format \"HH:MM:ss.fff\"";
+            // 
+            // lblUtcFormat
+            // 
+            this.lblUtcFormat.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
+            this.lblUtcFormat.Enabled = false;
+            this.lblUtcFormat.Name = "lblUtcFormat";
+            this.lblUtcFormat.Size = new System.Drawing.Size(67, 22);
+            this.lblUtcFormat.Text = "Utc format:";
+            // 
+            // txtBxUtcFormat
+            // 
+            this.txtBxUtcFormat.Enabled = false;
+            this.txtBxUtcFormat.Name = "txtBxUtcFormat";
+            this.txtBxUtcFormat.Size = new System.Drawing.Size(100, 25);
+            this.txtBxUtcFormat.Text = "HH:mm:ss.fff";
+            this.txtBxUtcFormat.ToolTipText = "Utc format:\r\ndefault: HH:mm:ss.fff -> 12:34:56.789\r\nyyyy.MM.dd HH:mm:ss.fff";
             // 
             // LogView
             // 

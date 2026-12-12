@@ -29,16 +29,21 @@ namespace NmeaLogViewer {
         public event RequestRegexesEvent RequestRegexes;
         
         List<RegexOption> _rgxs = new List<RegexOption>();
-        
+        LineId2Timestamp _timestamps = new LineId2Timestamp();
+            
         PlotCursor cursorVert = new PlotCursor( 0, PlotCursor.PlotCursorDirection.Vertical );
         
         VisBox.AxisLimits _axisLimitsX = new VisBox.AxisLimits();
+        VisBox.Grid _gridX = new VisBox.Grid();
+        
         int _linesNo = 0;
         
         Timer _timerRefresh = new Timer();
         
         public LogView(string fileName = "") {
             InitializeComponent();
+            initCommonGridX();
+            
             pCharts.Top = 0;
             pCharts.Left = 0;
             pCharts.MouseWheel += plot_MouseWheel;
@@ -50,6 +55,13 @@ namespace NmeaLogViewer {
             hScrlBrView.MouseWheel += hScrlBr_mouseWheel;
             vScrlBrCharts.MouseWheel += VScrlBrCharts_mouseWheel;
             InitCmbBxBoundCursorValues();
+        }
+        
+        private void initCommonGridX() {
+            _gridX.Autoscale    = false;
+            _gridX.ShowLables   = true;
+            _gridX.GridOn       = true;
+            _gridX.Format       = "0";
         }
         
         private void InitCmbBxBoundCursorValues() {
@@ -68,9 +80,10 @@ namespace NmeaLogViewer {
             cmbBxCursorBound.ComboBox.Width = maxWidth + 20;
         }
         
-        public void BindRegexes( ref List<RegexOption> rgxs, int linesNo ) {
-            if ( _rgxs != null ) { _rgxs = null; }
+        public void BindRegexes( ref LineId2Timestamp timestamps, ref List<RegexOption> rgxs, int linesNo ) {
+            _rgxs = null; _timestamps = null;
             
+            _timestamps = timestamps;
             _rgxs = rgxs;
             MainForm.FillTreeViewWithRegexes( ref trVwData, ref _rgxs );
             
@@ -137,6 +150,7 @@ namespace NmeaLogViewer {
             
             Stopwatch sw = new Stopwatch();
             sw.Start();
+            updateGridX();
             this.RefreshPlots();
             sw.Stop();
             _lastRefreshingTime = sw.Elapsed;
@@ -158,6 +172,25 @@ namespace NmeaLogViewer {
                 if ( _lastPressedLShift ) { Cursor = Cursors.Arrow; }
             }
             _lastPressedLShift = LShiftPressed;
+        }
+        
+        private void updateGridX() {
+            /* Calculate new labels for GridX! */
+            if ( _gridX == null ) { return; }
+            
+            if ( _gridX.Dots == null ) {
+                _gridX.Dots = new List<GridDot>();
+            }
+            
+            _gridX.Dots.Clear();
+            _gridX.ReCalculateGrid(_axisLimitsX.Min, _axisLimitsX.Max);
+            
+            if ( !chkBxUseUtcInsteadOfLineId.Checked ) { return; }
+            /* User requested to use UTC tiem tag instead of LineId, so we need to
+             * replace currently existing with UTC in format "DD HH:MM:ss.fff" */
+            
+            if ( _timestamps == null ) { return; }
+            _timestamps.GetTimestampsForGridDots( ref _gridX, txtBxUtcFormat.Text );
         }
         
         bool _internalChange = false;
@@ -391,7 +424,13 @@ namespace NmeaLogViewer {
                );
             cursorVert.Value = cursorData.X;
             RequestRefresh();
-            lblCursorData.Text = "Cursor: " + cursorData.ToString();
+            if ( chkBxUseUtcInsteadOfLineId.Checked ) {
+                lblCursorData.Text = "Cursor: {X=" + cursorData.X + "(" +
+                    _timestamps.GetTimestampFromLineId( (int)cursorData.X, txtBxUtcFormat.Text ) +
+                    "), Y=" + cursorData.Y + "}";
+            } else {
+                lblCursorData.Text = "Cursor: {X=" + cursorData.X + ", Y=" + cursorData.Y + "}";
+            }
             
             if ( plot.Tag == null ) { return; }
             if ( plot.Tag.GetType() != typeof(PlotEx) ) { return; }
@@ -421,18 +460,24 @@ namespace NmeaLogViewer {
             plot.Title = plotTitle;
             
             plot.AxisLimitsX        = _axisLimitsX;
-            plot.gridX.Autoscale    = true;
+            
+            if ( _gridX == null ) {
+                _gridX = new Grid();
+                initCommonGridX();
+            } else if ( _gridX.Pen == null ) {
+                _gridX = new Grid();
+                initCommonGridX();
+            }
+            
+            
+            plot.gridX = _gridX;
             
             plot.gridY.Format       = "0.0000";
             plot.gridY.ShowLables   = true;
             plot.gridY.LabelColor   = Color.DarkMagenta;
             plot.gridY.LineColor    = Color.SlateGray;
             plot.gridY.Autoscale    = true;
-            
             isFirstPlot = false;
-            plot.gridX.GridOn           = true;
-            plot.gridX.ShowLables       = true;
-            plot.gridX.Format           = "0";
             
             plot.gridXminor.GridOn      = true;
             plot.gridXminor.ShowLables  = false;
@@ -641,10 +686,16 @@ namespace NmeaLogViewer {
             vScrlBrCharts.LargeChange = pChartsParent.Height;
             vScrlBrCharts.Value = -pCharts.Top;
         }
+        
         void VScrlBrChartsValueChanged(object sender, EventArgs e) {
             pCharts.Top = -vScrlBrCharts.Value;
         }
         
+        void ChkBxUseUtcInsteadOfLineIdCheckedChanged(object sender, EventArgs e) {
+            lblUtcFormat.Enabled = chkBxUseUtcInsteadOfLineId.Checked;
+            txtBxUtcFormat.Enabled = chkBxUseUtcInsteadOfLineId.Checked;
+            RequestRefresh( true );
+        }
         
     }
     

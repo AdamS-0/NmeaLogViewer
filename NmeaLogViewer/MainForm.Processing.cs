@@ -340,6 +340,9 @@ namespace NmeaLogViewer {
                     }
                 }
             }
+            
+            _timestamps.TryProcessNmeaLines( ref nmeaLines );
+            
             prgBr1.Value = prgBr1.Maximum;
             sw.Stop();
             writeStatus( "Log processed successfully", "Proceeded in time: " +
@@ -349,5 +352,183 @@ namespace NmeaLogViewer {
             
             if ( NewDataAvailable != null ) { NewDataAvailable(); }
         }
+    }
+    
+    public class LineId2Timestamp {
+        private static Regex _rgxGga = new Regex( "\\$G.GGA,(?<Utc>.*?),", RegexOptions.Compiled );
+        private static Regex _rgxZda = new Regex( "\\$G.ZDA,(?<Utc>.*?),", RegexOptions.Compiled );
+        
+        private List<DateTime> _timestamps = new List<DateTime>();
+        private List<int> _lineIds = new List<int>();
+        
+        private int _lastYear   = 1;
+        private int _lastMonth  = 1;
+        private int _lastDay    = 1;
+        private int _lastHour   = 0;
+        private int _lastMinute = 0;
+        private int _lastSecond = 0;
+        private int _lastMillis = 0;
+        
+        public LineId2Timestamp() { }
+        
+        public void AddNewTimestamp(int lineId, DateTime timestamp) {
+            _timestamps .Add( timestamp );
+            _lineIds    .Add( lineId    );
+        }
+        
+        public void Clear(int numberOfSamples = -1) {
+            if ( numberOfSamples > 0 ) {
+                if ( _timestamps    != null ) { _timestamps .TrimExcess(); }
+                if ( _lineIds       != null ) { _lineIds    .TrimExcess(); }
+                
+                _timestamps = new List<DateTime>( numberOfSamples );
+                _lineIds    = new List<int>( numberOfSamples );
+            } else {
+                if ( _timestamps    == null ) { _timestamps = new List<DateTime>(); }
+                if ( _lineIds       == null ) { _lineIds    = new List<int>(); }
+                _timestamps .Clear();
+                _lineIds    .Clear();
+            }
+            
+            _lastYear   = 1;
+            _lastMonth  = 1;
+            _lastDay    = 1;
+            _lastHour   = 0;
+            _lastMinute = 0;
+            _lastSecond = 0;
+            _lastMillis = 0;
+        }
+        
+        public DateTime GetTimestampFromLineId(int lineId) {
+            DateTime timestamp = new DateTime();
+            for ( int idx = 0; idx < _lineIds.Count; idx++ ) {
+                if ( idx < _lineIds[idx] ) { continue; }
+                timestamp = _timestamps[idx];
+            }
+            return timestamp;
+        }
+        
+        public string GetTimestampFromLineId(int lineId, string timestampFormat) {
+            DateTime timestampLeft = new DateTime();
+            DateTime timestampRight = new DateTime();
+            int idx = 1, idxLeft = 0, idxRight = 0;
+            for ( idx = 1; idx < _lineIds.Count; idx++ ) {
+                if ( _lineIds[idx] < lineId ) { continue; }
+                idxLeft = idx - 1;
+                timestampLeft = _timestamps[idxLeft];
+                break;
+            }
+            
+            if ( ( idx + 1 ) < _lineIds.Count ) {
+                timestampRight = _timestamps[idx + 1];
+                idxRight = idx + 1;
+            }
+            
+            DateTime timestamp = timestampLeft;
+            if ( idxLeft < idxRight ) {
+                TimeSpan deltaT = timestampRight - timestampLeft;
+                int lineIdLeft = _lineIds[idxLeft];
+                int lineIdRight = _lineIds[idxRight];
+                
+                int deltaIdx = lineIdRight - lineIdLeft;
+                double deltaKIdx = (double)( lineId - lineIdLeft ) / deltaIdx;
+                if ( deltaKIdx < 0 ) { deltaKIdx = 0; }
+                if ( deltaKIdx > 1 ) { deltaKIdx = 1; }
+                
+                TimeSpan ts = new TimeSpan( (long)(deltaT.Ticks * deltaKIdx) );
+                timestamp = timestamp.Add( ts );
+            }
+            
+            return timestamp.ToString(timestampFormat);
+        }
+        
+        public void GetTimestampsForGridDots( ref VisBox.Grid grid, string timestampFormat ) {
+            DateTime timestampLeft = new DateTime();
+            DateTime timestampRight = new DateTime();
+            int idx = 1;
+            
+            foreach ( VisBox.GridDot dot in grid.Dots ) {
+                int idxLeft = 0, idxRight = 0;
+                int lineId = (int)(dot.Value);
+                
+                for ( ; idx < _lineIds.Count; idx++ ) {
+                    if ( _lineIds[idx] < lineId ) { continue; }
+                    idxLeft = idx - 1;
+                    timestampLeft = _timestamps[idxLeft];
+                    break;
+                }
+                
+                if ( ( idx + 1 ) < _lineIds.Count ) {
+                    timestampRight = _timestamps[idx + 1];
+                    idxRight = idx + 1;
+                }
+                
+                DateTime timestamp = timestampLeft;
+                if ( idxLeft < idxRight ) {
+                    TimeSpan deltaT = timestampRight - timestampLeft;
+                    int lineIdLeft = _lineIds[idxLeft];
+                    int lineIdRight = _lineIds[idxRight];
+                    
+                    int deltaIdx = lineIdRight - lineIdLeft;
+                    double deltaKIdx = (double)( lineId - lineIdLeft ) / deltaIdx;
+                    if ( deltaKIdx < 0 ) { deltaKIdx = 0; }
+                    if ( deltaKIdx > 1 ) { deltaKIdx = 1; }
+                    
+                    TimeSpan ts = new TimeSpan( (long)(deltaT.Ticks * deltaKIdx) );
+                    timestamp = timestamp.Add( ts );
+                }
+                dot.Name = timestamp.ToString( timestampFormat );
+            }
+        }
+        
+        
+        public void TryProcessNmeaLines( ref List<NmeaLine> nmeaLines ) {
+            foreach( NmeaLine nmeaLine in nmeaLines ) {
+                if ( nmeaLine.Nmea == null ) { continue; }
+                if ( nmeaLine.Nmea.Length == 0 ) { continue; }
+                
+                if ( ( nmeaLine.Nmea.IndexOf("GGA", StringComparison.Ordinal) == -1 ) &&
+                     ( nmeaLine.Nmea.IndexOf("ZDA", StringComparison.Ordinal) == -1 ) )
+                { continue; }
+                
+                Match match;
+                if ( ( match = _rgxGga.Match( nmeaLine.Nmea ) ).Success ) {
+                    try {
+                        float utc   = Convert.ToSingle( match.Groups["Utc" ].Value.ToString().Replace('.', ',') );
+                        int utcInt  = (int)utc;
+                        _lastHour   = ( ( utcInt ) / 10000 ) % 100;
+                        _lastMinute = ( ( utcInt ) / 100 ) % 100;
+                        _lastSecond = ( ( utcInt ) ) % 100;
+                        _lastMillis = (int)(utc % 1.0f);
+                        
+                        AddNewTimestamp( nmeaLine.LineId, new DateTime(
+                            _lastYear, _lastMonth, _lastDay,
+                            _lastHour, _lastMinute, _lastSecond, _lastMillis ) );
+                    } catch (Exception ex) {}
+                } else if ( ( match = _rgxZda.Match( nmeaLine.Nmea ) ).Success ) {
+                    try {
+                        int year    = Convert.ToInt32(match.Groups["Year"   ].Value);
+                        int month   = Convert.ToInt32(match.Groups["Month"  ].Value);
+                        int day     = Convert.ToInt32(match.Groups["Day"    ].Value);
+                        
+                        float utc   = Convert.ToSingle( match.Groups["Utc" ].Value.ToString().Replace('.', ',') );
+                        int utcInt  = (int)utc;
+                        _lastHour   = ( ( utcInt ) / 10000 ) % 100;
+                        _lastMinute = ( ( utcInt ) / 100 ) % 100;
+                        _lastSecond = ( ( utcInt ) ) % 100;
+                        _lastMillis = (int)(utc % 1.0f);
+                        
+                        _lastYear   = year;
+                        _lastMonth  = month;
+                        _lastDay    = day;
+                        
+                        AddNewTimestamp( nmeaLine.LineId, new DateTime(
+                            _lastYear, _lastMonth, _lastDay,
+                            _lastHour, _lastMinute, _lastSecond, _lastMillis ) );
+                    } catch {}
+                }
+            }
+        }
+        
     }
 }

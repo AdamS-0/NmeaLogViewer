@@ -29,6 +29,7 @@ namespace NmeaLogViewer {
         List<NmeaLine> _lines = new List<NmeaLine>();
         NmeaCntr _cntrs = new NmeaCntr();
         List<RegexOption> _rgxs = new List<RegexOption>();
+        LineId2Timestamp _timestamps = new LineId2Timestamp();
         
         private string _filePathLastSave = "";
         private string _fileNameLogLast = "";
@@ -106,7 +107,7 @@ namespace NmeaLogViewer {
         
         void CreateNewView() {
             LogView logViewWindow = new LogView(txtBxLogFilename.Text);
-            logViewWindow.BindRegexes( ref _rgxs, _cntrLines );
+            logViewWindow.BindRegexes( ref _timestamps, ref _rgxs, _cntrLines );
             logViewWindow.Show();
             logViewWindow.RequestRegexes += logViewWindow_RequestRegexes;
             this.NewDataAvailable += logViewWindow.NewDataAvailable;
@@ -120,7 +121,7 @@ namespace NmeaLogViewer {
         
         void logViewWindow_RequestRegexes(LogView sender) {
             if ( sender != null ) {
-                sender.BindRegexes( ref _rgxs, _lines.Count );
+                sender.BindRegexes( ref _timestamps, ref _rgxs, _lines.Count );
             }
         }
         
