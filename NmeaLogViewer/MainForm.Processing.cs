@@ -402,7 +402,7 @@ namespace NmeaLogViewer {
         public DateTime GetTimestampFromLineId(int lineId) {
             DateTime timestamp = new DateTime();
             for ( int idx = 0; idx < _lineIds.Count; idx++ ) {
-                if ( idx < _lineIds[idx] ) { continue; }
+                if ( lineId < _lineIds[idx] ) { continue; }
                 timestamp = _timestamps[idx];
             }
             return timestamp;
@@ -442,7 +442,95 @@ namespace NmeaLogViewer {
             return timestamp.ToString(timestampFormat);
         }
         
-        public void GetTimestampsForGridDots( ref VisBox.Grid grid, string timestampFormat ) {
+        public void GetTimestampsForGridDots( ref VisBox.Grid grid, ref VisBox.Grid gridMinor, string timestampFormat, VisBox.AxisLimits axLimX ) {
+            if ( axLimX != null && gridMinor != null ) {
+                int idxLeft = (int)axLimX.Min;
+                if ( _lineIds.Count > 1 ) {
+                    idxLeft = (int)Math.Max( idxLeft, _lineIds[0] );
+                }
+                
+                DateTime timestampLeft  = GetTimestampFromLineId( idxLeft );
+                DateTime timestampRight = GetTimestampFromLineId( (int)( axLimX.Max ) );
+                TimeSpan deltaTime      = getTimeSpanForAlignedTimestamp(timestampRight - timestampLeft);
+                grid.Dots.Clear();
+                gridMinor.Dots.Clear();
+                const int maxNumDots = 100;
+                
+                int numDotsMinor = (int)( 1.0f / gridMinor.ScaleFactor );
+                if ( numDotsMinor < 1 ) { numDotsMinor = 1; }
+                TimeSpan deltaTimeMinor = new TimeSpan( deltaTime.Ticks / numDotsMinor );
+                /* This timestamp should be next to axis limit minimum */
+                long N = timestampLeft.Ticks / deltaTime.Ticks;
+                DateTime timestampBase = new DateTime(N * deltaTime.Ticks);
+                int idx = 1;
+                for ( int idDot = 0; idDot < maxNumDots; idDot++ ) {
+                    DateTime dotTimestamp = timestampBase.Add( new TimeSpan(idDot * deltaTime.Ticks) );
+                    if ( dotTimestamp > timestampRight ) { break; }
+                    for ( ; idx < _lineIds.Count; idx++ ) {
+                        if ( _timestamps[idx] < dotTimestamp ) { continue; }
+                        /* Found correct line id for timestamp of this grid dot */
+                        grid.Dots.Add( new VisBox.GridDot( _lineIds[idx], dotTimestamp.ToString( timestampFormat ) ) );
+                        
+                        /* Calculate for gridMinor */
+                        for ( int idDotMinor = 1; idDotMinor < numDotsMinor; idDotMinor++ ) {
+                            DateTime dotMinorTimestamp = dotTimestamp.Add( new TimeSpan(idDotMinor * deltaTimeMinor.Ticks) );
+                            for ( ; idx < _lineIds.Count; idx++ ) {
+                                if ( _timestamps[idx] < dotMinorTimestamp ) { continue; }
+                                /* Found correct line id for timestamp of this grid minor dot */
+                                gridMinor.Dots.Add( new VisBox.GridDot( _lineIds[idx], dotMinorTimestamp.ToString( timestampFormat ) ) );
+                                break;
+                            }
+                        }
+                        break;
+                    }
+                }
+            } else {
+                GetTimestampsForGridDots( ref grid, timestampFormat );
+            }
+        }
+        
+        private TimeSpan getTimeSpanForAlignedTimestamp(TimeSpan axLimTimeSpan) {
+            long[] timesSeconds = {
+                12*60*60, // 12 h
+                 6*60*60, //  6 h
+                 3*60*60, //  3 h
+                 2*60*60, //  2 h
+                 1*60*60, //  1 h
+                   30*60, // 30 min
+                   15*60, // 15 min
+                   10*60, // 10 min
+                    5*60, //  5 min
+                    2*60, //  2 min
+                    1*60, //  1 min
+                      30, // 30 s
+                      15, // 15 s
+                      10, // 10 s
+                       5, //  5 s
+                       2, //  2 s
+                       1, //  1 s
+            };
+            
+            TimeSpan deltaTime = new TimeSpan(0, 0, 0);
+            double minRes = double.MaxValue;
+            int minResIdx = 0;
+            
+            for ( int idSec = 0; idSec < timesSeconds.Length; idSec++ ) {
+                double noDots = axLimTimeSpan.TotalSeconds / (double)timesSeconds[idSec];
+                double currRes = Math.Abs( noDots - 4.0 );
+                if ( minRes > currRes ) {
+                    minRes = currRes;
+                    minResIdx = idSec;
+                }
+            }
+            
+            if ( ( minResIdx >= 0 ) && ( minResIdx < timesSeconds.Length ) ) {
+                deltaTime = new TimeSpan(0, 0, 1);
+                deltaTime = new TimeSpan( deltaTime.Ticks * timesSeconds[minResIdx] );
+            }
+            return deltaTime;
+        }
+        
+        private void GetTimestampsForGridDots( ref VisBox.Grid grid, string timestampFormat ) {
             DateTime timestampLeft = new DateTime();
             DateTime timestampRight = new DateTime();
             int idx = 1;
@@ -504,7 +592,7 @@ namespace NmeaLogViewer {
                         AddNewTimestamp( nmeaLine.LineId, new DateTime(
                             _lastYear, _lastMonth, _lastDay,
                             _lastHour, _lastMinute, _lastSecond, _lastMillis ) );
-                    } catch (Exception ex) {}
+                    } catch {}
                 } else if ( ( match = _rgxZda.Match( nmeaLine.Nmea ) ).Success ) {
                     try {
                         int year    = Convert.ToInt32(match.Groups["Year"   ].Value);

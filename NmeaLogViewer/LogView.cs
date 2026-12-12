@@ -35,6 +35,7 @@ namespace NmeaLogViewer {
         
         VisBox.AxisLimits _axisLimitsX = new VisBox.AxisLimits();
         VisBox.Grid _gridX = new VisBox.Grid();
+        VisBox.Grid _gridMinorX = new VisBox.Grid();
         
         int _linesNo = 0;
         
@@ -62,6 +63,12 @@ namespace NmeaLogViewer {
             _gridX.ShowLables   = true;
             _gridX.GridOn       = true;
             _gridX.Format       = "0";
+            
+            _gridMinorX.GridOn      = true;
+            _gridMinorX.ShowLables  = false;
+            _gridMinorX.Autoscale   = false;
+            _gridMinorX.ScaleFactor = 0.25f;
+            
         }
         
         private void InitCmbBxBoundCursorValues() {
@@ -178,19 +185,21 @@ namespace NmeaLogViewer {
             /* Calculate new labels for GridX! */
             if ( _gridX == null ) { return; }
             
-            if ( _gridX.Dots == null ) {
-                _gridX.Dots = new List<GridDot>();
-            }
-            
+            if ( _gridX.Dots == null ) { _gridX.Dots = new List<GridDot>(); }
             _gridX.Dots.Clear();
             _gridX.ReCalculateGrid(_axisLimitsX.Min, _axisLimitsX.Max);
+            
+            if ( _gridMinorX == null ) { _gridMinorX = new Grid(); }
+            if ( _gridMinorX.Dots == null ) { _gridMinorX.Dots = new List<GridDot>(); }
+            _gridMinorX.Dots.Clear();
+            _gridMinorX.ReCalculateGrid(_axisLimitsX.Min, _axisLimitsX.Max, _gridMinorX.ScaleFactor);
             
             if ( !chkBxUseUtcInsteadOfLineId.Checked ) { return; }
             /* User requested to use UTC tiem tag instead of LineId, so we need to
              * replace currently existing with UTC in format "DD HH:MM:ss.fff" */
             
             if ( _timestamps == null ) { return; }
-            _timestamps.GetTimestampsForGridDots( ref _gridX, txtBxUtcFormat.Text );
+            _timestamps.GetTimestampsForGridDots( ref _gridX, ref _gridMinorX, txtBxUtcFormat.Text, _axisLimitsX );
         }
         
         bool _internalChange = false;
@@ -424,7 +433,7 @@ namespace NmeaLogViewer {
                );
             cursorVert.Value = cursorData.X;
             RequestRefresh();
-            if ( chkBxUseUtcInsteadOfLineId.Checked ) {
+            if ( chkBxUseUtcInsteadOfLineId.Checked && !double.IsNaN( cursorData.X ) && !double.IsNaN( cursorData.Y ) ) {
                 lblCursorData.Text = "Cursor: {X=" + cursorData.X + "(" +
                     _timestamps.GetTimestampFromLineId( (int)cursorData.X, txtBxUtcFormat.Text ) +
                     "), Y=" + cursorData.Y + "}";
@@ -469,8 +478,17 @@ namespace NmeaLogViewer {
                 initCommonGridX();
             }
             
+            if ( _gridMinorX == null ) {
+                _gridMinorX = new Grid();
+                initCommonGridX();
+            } else if ( _gridMinorX.Pen == null ) {
+                _gridMinorX = new Grid();
+                initCommonGridX();
+            }
+            
             
             plot.gridX = _gridX;
+            plot.gridXminor = _gridMinorX;
             
             plot.gridY.Format       = "0.0000";
             plot.gridY.ShowLables   = true;
@@ -478,11 +496,6 @@ namespace NmeaLogViewer {
             plot.gridY.LineColor    = Color.SlateGray;
             plot.gridY.Autoscale    = true;
             isFirstPlot = false;
-            
-            plot.gridXminor.GridOn      = true;
-            plot.gridXminor.ShowLables  = false;
-            plot.gridXminor.Autoscale   = true;
-            plot.gridXminor.ScaleFactor = 0.25f;
             
             plot.RequiredRefresh += HandleRequiredRefreshEvent;
             
