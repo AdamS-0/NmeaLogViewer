@@ -199,7 +199,13 @@ namespace NmeaLogViewer {
              * replace currently existing with UTC in format "DD HH:MM:ss.fff" */
             
             if ( _timestamps == null ) { return; }
-            _timestamps.GetTimestampsForGridDots( ref _gridX, ref _gridMinorX, txtBxUtcFormat.Text, _axisLimitsX );
+            
+            if ( chkBxUtcAligned.Checked ) {
+                _timestamps.GetTimestampsForGridDots( ref _gridX, ref _gridMinorX, txtBxUtcFormat.Text, _axisLimitsX );
+            } else {
+                _timestamps.GetTimestampsForGridDots( ref _gridX, txtBxUtcFormat.Text );
+            }
+            
         }
         
         bool _internalChange = false;
@@ -707,6 +713,10 @@ namespace NmeaLogViewer {
         void ChkBxUseUtcInsteadOfLineIdCheckedChanged(object sender, EventArgs e) {
             lblUtcFormat.Enabled = chkBxUseUtcInsteadOfLineId.Checked;
             txtBxUtcFormat.Enabled = chkBxUseUtcInsteadOfLineId.Checked;
+            RequestRefresh( true );
+        }
+        
+        void ChkBxUtcAlignedCheckedChanged(object sender, EventArgs e) {
             RequestRefresh( true );
         }
         

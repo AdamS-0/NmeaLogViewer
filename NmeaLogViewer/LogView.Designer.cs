@@ -46,6 +46,7 @@ namespace NmeaLogViewer
         private System.Windows.Forms.CheckBox chkBxUseUtcInsteadOfLineId;
         private System.Windows.Forms.ToolStripLabel lblUtcFormat;
         private System.Windows.Forms.ToolStripTextBox txtBxUtcFormat;
+        private System.Windows.Forms.CheckBox chkBxUtcAligned;
         
         /// <summary>
         /// Disposes resources used by the form.
@@ -76,6 +77,7 @@ namespace NmeaLogViewer
             this.grpBxOptions = new System.Windows.Forms.GroupBox();
             this.hScrlBrView = new System.Windows.Forms.HScrollBar();
             this.panel3 = new System.Windows.Forms.Panel();
+            this.chkBxUtcAligned = new System.Windows.Forms.CheckBox();
             this.chkBxUseUtcInsteadOfLineId = new System.Windows.Forms.CheckBox();
             this.chkBxRequiredRefreshEverytime = new System.Windows.Forms.CheckBox();
             this.chkBxPlotDiff = new System.Windows.Forms.CheckBox();
@@ -172,7 +174,7 @@ namespace NmeaLogViewer
             this.grpBxOptions.Dock = System.Windows.Forms.DockStyle.Bottom;
             this.grpBxOptions.Location = new System.Drawing.Point(116, 270);
             this.grpBxOptions.Name = "grpBxOptions";
-            this.grpBxOptions.Size = new System.Drawing.Size(565, 63);
+            this.grpBxOptions.Size = new System.Drawing.Size(650, 63);
             this.grpBxOptions.TabIndex = 1;
             this.grpBxOptions.TabStop = false;
             this.grpBxOptions.Text = "Options";
@@ -182,12 +184,13 @@ namespace NmeaLogViewer
             this.hScrlBrView.Dock = System.Windows.Forms.DockStyle.Fill;
             this.hScrlBrView.Location = new System.Drawing.Point(71, 39);
             this.hScrlBrView.Name = "hScrlBrView";
-            this.hScrlBrView.Size = new System.Drawing.Size(423, 21);
+            this.hScrlBrView.Size = new System.Drawing.Size(508, 21);
             this.hScrlBrView.TabIndex = 0;
             this.hScrlBrView.ValueChanged += new System.EventHandler(this.HScrlBrViewValueChanged);
             // 
             // panel3
             // 
+            this.panel3.Controls.Add(this.chkBxUtcAligned);
             this.panel3.Controls.Add(this.chkBxUseUtcInsteadOfLineId);
             this.panel3.Controls.Add(this.chkBxRequiredRefreshEverytime);
             this.panel3.Controls.Add(this.chkBxPlotDiff);
@@ -197,8 +200,21 @@ namespace NmeaLogViewer
             this.panel3.Dock = System.Windows.Forms.DockStyle.Top;
             this.panel3.Location = new System.Drawing.Point(71, 16);
             this.panel3.Name = "panel3";
-            this.panel3.Size = new System.Drawing.Size(423, 23);
+            this.panel3.Size = new System.Drawing.Size(508, 23);
             this.panel3.TabIndex = 8;
+            // 
+            // chkBxUtcAligned
+            // 
+            this.chkBxUtcAligned.AutoSize = true;
+            this.chkBxUtcAligned.Dock = System.Windows.Forms.DockStyle.Left;
+            this.chkBxUtcAligned.Location = new System.Drawing.Point(423, 0);
+            this.chkBxUtcAligned.Name = "chkBxUtcAligned";
+            this.chkBxUtcAligned.Size = new System.Drawing.Size(80, 23);
+            this.chkBxUtcAligned.TabIndex = 13;
+            this.chkBxUtcAligned.Text = "Utc aligned";
+            this.toolTip1.SetToolTip(this.chkBxUtcAligned, "Use UTC instead of LineId on GridX");
+            this.chkBxUtcAligned.UseVisualStyleBackColor = true;
+            this.chkBxUtcAligned.CheckedChanged += new System.EventHandler(this.ChkBxUtcAlignedCheckedChanged);
             // 
             // chkBxUseUtcInsteadOfLineId
             // 
@@ -283,7 +299,7 @@ namespace NmeaLogViewer
             this.panel2.Controls.Add(this.lblLogStop);
             this.panel2.Controls.Add(this.nudLineStop);
             this.panel2.Dock = System.Windows.Forms.DockStyle.Right;
-            this.panel2.Location = new System.Drawing.Point(494, 16);
+            this.panel2.Location = new System.Drawing.Point(579, 16);
             this.panel2.Name = "panel2";
             this.panel2.Size = new System.Drawing.Size(68, 44);
             this.panel2.TabIndex = 7;
@@ -361,7 +377,7 @@ namespace NmeaLogViewer
             this.grpBxCharts.Dock = System.Windows.Forms.DockStyle.Fill;
             this.grpBxCharts.Location = new System.Drawing.Point(116, 3);
             this.grpBxCharts.Name = "grpBxCharts";
-            this.grpBxCharts.Size = new System.Drawing.Size(565, 267);
+            this.grpBxCharts.Size = new System.Drawing.Size(650, 267);
             this.grpBxCharts.TabIndex = 2;
             this.grpBxCharts.TabStop = false;
             this.grpBxCharts.Text = "Chart";
@@ -372,7 +388,7 @@ namespace NmeaLogViewer
             this.pChartsParent.Dock = System.Windows.Forms.DockStyle.Fill;
             this.pChartsParent.Location = new System.Drawing.Point(3, 16);
             this.pChartsParent.Name = "pChartsParent";
-            this.pChartsParent.Size = new System.Drawing.Size(542, 248);
+            this.pChartsParent.Size = new System.Drawing.Size(627, 248);
             this.pChartsParent.TabIndex = 2;
             this.pChartsParent.Resize += new System.EventHandler(this.PChartsParentResize);
             // 
@@ -387,7 +403,7 @@ namespace NmeaLogViewer
             // vScrlBrCharts
             // 
             this.vScrlBrCharts.Dock = System.Windows.Forms.DockStyle.Right;
-            this.vScrlBrCharts.Location = new System.Drawing.Point(545, 16);
+            this.vScrlBrCharts.Location = new System.Drawing.Point(630, 16);
             this.vScrlBrCharts.Name = "vScrlBrCharts";
             this.vScrlBrCharts.Size = new System.Drawing.Size(17, 248);
             this.vScrlBrCharts.TabIndex = 1;
@@ -414,7 +430,7 @@ namespace NmeaLogViewer
             this.toolStrip1.LayoutStyle = System.Windows.Forms.ToolStripLayoutStyle.HorizontalStackWithOverflow;
             this.toolStrip1.Location = new System.Drawing.Point(116, 333);
             this.toolStrip1.Name = "toolStrip1";
-            this.toolStrip1.Size = new System.Drawing.Size(565, 25);
+            this.toolStrip1.Size = new System.Drawing.Size(650, 25);
             this.toolStrip1.TabIndex = 11;
             this.toolStrip1.Text = "toolStrip1";
             // 
@@ -466,7 +482,7 @@ namespace NmeaLogViewer
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(684, 361);
+            this.ClientSize = new System.Drawing.Size(769, 361);
             this.Controls.Add(this.grpBxCharts);
             this.Controls.Add(this.grpBxOptions);
             this.Controls.Add(this.toolStrip1);
