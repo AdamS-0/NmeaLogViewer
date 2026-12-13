@@ -443,108 +443,113 @@ namespace NmeaLogViewer {
         }
         
         public void GetTimestampsForGridDots( ref VisBox.Grid grid, ref VisBox.Grid gridMinor, string timestampFormat, VisBox.AxisLimits axLimX ) {
-            if ( axLimX != null && gridMinor != null ) {
-                grid.Dots.Clear();
-                gridMinor.Dots.Clear();
+            if ( ( axLimX == null ) || ( gridMinor == null ) ) {
+                GetTimestampsForGridDots( ref grid, timestampFormat );
+                return;
+            }
+            
+            grid.Dots.Clear(); gridMinor.Dots.Clear();
+            
+            int idxLeft = (int)axLimX.Min;
+            if ( _lineIds.Count > 1 ) {
+                idxLeft = (int)Math.Max( idxLeft, _lineIds[0] );
+            }
+            
+            DateTime timestampLeft  = GetTimestampFromLineId( idxLeft );
+            DateTime timestampRight = GetTimestampFromLineId( (int)( axLimX.Max ) );
+            TimeSpan deltaTime      = getTimeSpanForAlignedTimestamp(timestampRight - timestampLeft);
+            const int maxNumDots = 100;
+            
+            int idxAxLimMin = _lineIds.FindIndex( e => e >= axLimX.Min );
+            int idxAxLimMax = _lineIds.FindLastIndex( e => e < axLimX.Max );
+            long deltaLineIdsVisible = _lineIds[idxAxLimMax] - _lineIds[idxAxLimMin];
+            
+            int noMinorDots = (int)( 1.0 / gridMinor.ScaleFactor );
+            int idDot = 0;
+            TimeSpan modDay = new TimeSpan(24, 0, 0);
+            int idxClockStart = idxAxLimMin, idxClockStop = 0;
+            for ( int idx = idxAxLimMin; idx < ( idxAxLimMax - 1 ); idx++ ) {
+                DateTime dtNow = _timestamps[idx];
+                DateTime dtNext = _timestamps[idx + 1];
+                TimeSpan deltaT = new TimeSpan( (dtNext.Ticks % modDay.Ticks) - (dtNow.Ticks % modDay.Ticks) );
                 
-                int idxLeft = (int)axLimX.Min;
-                if ( _lineIds.Count > 1 ) {
-                    idxLeft = (int)Math.Max( idxLeft, _lineIds[0] );
+                if ( !( ( deltaT.Ticks < 0 ) || ( idx == ( idxAxLimMax - 2 ) ) ) ) {
+                    continue;
                 }
                 
-                DateTime timestampLeft  = GetTimestampFromLineId( idxLeft );
-                DateTime timestampRight = GetTimestampFromLineId( (int)( axLimX.Max ) );
-                TimeSpan deltaTime      = getTimeSpanForAlignedTimestamp(timestampRight - timestampLeft);
-                const int maxNumDots = 100;
+                /* Clock return detected */
+                idxClockStop = idx;
                 
-                int idxAxLimMin = 0;
-                for ( idxAxLimMin = 0; idxAxLimMin < _lineIds.Count; idxAxLimMin++ ) {
-                    if ( _lineIds[idxAxLimMin] < axLimX.Min ) { continue; }
-                    break;
+                int idDotInCycle = 0;
+                
+                /* Proceed grid calculation for this part of correct clock timeline */
+                int lineIdClocklen = _lineIds[idxClockStop] - _lineIds[idxClockStart];
+                double deltaClockLineIds = (double)lineIdClocklen / (double)deltaLineIdsVisible;
+                timestampLeft   = _timestamps[idxClockStart ];
+                timestampRight  = _timestamps[idxClockStop  ];
+                TimeSpan deltaClockTime = timestampRight - timestampLeft;
+                TimeSpan dotDeltaTime = getTimeSpanForAlignedTimestamp(deltaClockTime, deltaClockLineIds);
+                
+                /* Calculate first dotGrid for this correct clock cycle (should be before axLimX.min) */
+                DateTime dotTimestampBase = new DateTime( (long)( timestampLeft.Ticks / dotDeltaTime.Ticks ) * dotDeltaTime.Ticks );
+                
+                /* Correct first dot */
+                if ( ( dotTimestampBase < timestampLeft ) && ( dotTimestampBase + dotDeltaTime ) > timestampRight ) {
+                    if ( ( timestampLeft - dotTimestampBase ).Ticks < dotDeltaTime.Ticks/2 ) {
+                        while ( dotTimestampBase < timestampLeft ) {
+                            dotTimestampBase += new TimeSpan( dotDeltaTime.Ticks / 2 );
+                        }
+                        dotTimestampBase -= dotDeltaTime;
+                    }
                 }
                 
-                int idxAxLimMax = 0;
-                for ( idxAxLimMax = _lineIds.Count - 1; idxAxLimMax > 0; idxAxLimMax-- ) {
-                    if ( _lineIds[idxAxLimMax] > axLimX.Max ) { continue; }
-                    break;
-                }
-                long deltaLineIdsVisible = _lineIds[idxAxLimMax] - _lineIds[idxAxLimMin];
+                int idxTabLineIdMajor = idxClockStart;
                 
-                int noMinorDots = (int)( 1.0 / gridMinor.ScaleFactor );
-                int idDot = 0;
-                TimeSpan modDay = new TimeSpan(24, 0, 0);
-                int idxClockStart = idxAxLimMin, idxClockStop = 0;
-                for ( int idx = idxAxLimMin; idx < ( idxAxLimMax - 1 ); idx++ ) {
-                    DateTime dtNow = _timestamps[idx];
-                    DateTime dtNext = _timestamps[idx + 1];
-                    TimeSpan deltaT = new TimeSpan( (dtNext.Ticks % modDay.Ticks) - (dtNow.Ticks % modDay.Ticks) );
+                double scaleDeltaTimeToGoLeftToBase = (double)(timestampLeft - dotTimestampBase).Ticks / deltaClockTime.Ticks;
+                int lineIdClockAlignedStart = (int)(_lineIds[idxClockStart] - scaleDeltaTimeToGoLeftToBase * lineIdClocklen);
+                
+                double deltaLineIdPerDot = (double)( lineIdClocklen * dotDeltaTime.Ticks ) / deltaClockTime.Ticks;
+                
+                for ( ; idDot < maxNumDots; idDot++, idDotInCycle++ ) {
+                    /* Prepare new dot */
+                    DateTime dotDateTime = dotTimestampBase.Add( new TimeSpan( idDotInCycle * dotDeltaTime.Ticks ) );
+                    int idxTabLineIdMinor = idxTabLineIdMajor;
                     
-                    if ( ( deltaT.Ticks < 0 ) || ( idx == ( idxAxLimMax - 2 ) ) ) {
-                        /* Clock return detected */
-                        idxClockStop = idx;
+                    /* Add gridMinor here */
+                    for ( int idDotMinor = 1; idDotMinor < noMinorDots; idDotMinor++ ) {
+                        DateTime dotDateTimeMinor = dotDateTime.Add(
+                            new TimeSpan( (long)( ( (double)idDotMinor/noMinorDots ) * dotDeltaTime.Ticks ) )
+                           );
+                        if ( dotDateTimeMinor < timestampLeft ) { continue; }
+                        /* Break when gridMinor run out of right edge */
+                        if ( dotDateTimeMinor > timestampRight ) { break; }
                         
-                        int idDotInCycle = 0;
+                        /* Found correct timestamp, so now look for corresponding lineId */
+                        idxTabLineIdMinor = _timestamps.FindIndex( idxTabLineIdMinor, e => e >= dotDateTimeMinor );
                         
-                        /* Proceed grid calculation for this part of correct clock timeline */
-                        int lineIdClocklen = _lineIds[idxClockStop] - _lineIds[idxClockStart];
-                        double deltaClockLineIds = (double)lineIdClocklen / (double)deltaLineIdsVisible;
-                        timestampLeft   = _timestamps[idxClockStart ];
-                        timestampRight  = _timestamps[idxClockStop  ];
-                        TimeSpan deltaClockTime = timestampRight - timestampLeft;
-                        TimeSpan dotDeltaTime = getTimeSpanForAlignedTimestamp(deltaClockTime, deltaClockLineIds);
-                        
-                        /* Calculate first dotGrid for this correct clock cycle (should be before axLimX.min) */
-                        DateTime dotTimestampBase = new DateTime( (long)( timestampLeft.Ticks / dotDeltaTime.Ticks ) * dotDeltaTime.Ticks );
-                        
-                        if ( ( timestampLeft - dotTimestampBase ).Ticks < dotDeltaTime.Ticks/2 ) {
-                            while ( dotTimestampBase < timestampLeft ) {
-                                dotTimestampBase += new TimeSpan( dotDeltaTime.Ticks / 2 );
-                            }
-                            dotTimestampBase -= dotDeltaTime;
-                        }
-                        
-                        double scaleDeltaTimeToGoLeftToBase = (double)(timestampLeft - dotTimestampBase).Ticks / deltaClockTime.Ticks;
-                        int lineIdClockAlignedStart = (int)(_lineIds[idxClockStart] - scaleDeltaTimeToGoLeftToBase * lineIdClocklen);
-                        
-                        double deltaLineIdPerDot = (double)( lineIdClocklen * dotDeltaTime.Ticks ) / deltaClockTime.Ticks;
-                        
-                        for ( ; idDot < maxNumDots; idDot++, idDotInCycle++ ) {
-                            /* Prepare new dot */
-                            DateTime dotDateTime = dotTimestampBase.Add( new TimeSpan( idDotInCycle * dotDeltaTime.Ticks ) );
-                            
-                            /* Add gridMinor here */
-                            for ( int idDotMinor = 1; idDotMinor < noMinorDots; idDotMinor++ ){
-                                DateTime dotDateTimeMinor = dotDateTime.Add(
-                                    new TimeSpan( (long)( ( (double)idDotMinor/noMinorDots ) * dotDeltaTime.Ticks ) )
-                                   );
-                                if ( dotDateTimeMinor < timestampLeft ) { continue; }
-                                /* Break when gridMinor run out of right edge */
-                                if ( dotDateTimeMinor > timestampRight ) { break; }
-                                /* Minor grid dot is visible */
-                                gridMinor.Dots.Add( new VisBox.GridDot(
-                                    lineIdClockAlignedStart + ( (double)idDotInCycle + (double)idDotMinor / (double)noMinorDots ) * deltaLineIdPerDot,
-                                    dotDateTimeMinor.ToString( timestampFormat )
-                                   ) );
-                            }
-                            
-                            if ( dotDateTime < timestampLeft ) { continue; }
-                            /* Backup break when grid dot run out of right edge */
-                            if ( dotDateTime > timestampRight ) { break; }
-                            /* Major grid dot is visible */
-                            grid.Dots.Add( new VisBox.GridDot(
-                                    lineIdClockAlignedStart + idDotInCycle * deltaLineIdPerDot,
-                                    dotDateTime.ToString( timestampFormat )
-                                   ) );
-                        }
-                        
-                        idxClockStart = idx + 1;
-                        idx++;
+                        /* Minor grid dot is visible */
+                        gridMinor.Dots.Add( new VisBox.GridDot(
+                            _lineIds[idxTabLineIdMinor],
+                            dotDateTimeMinor.ToString( timestampFormat )
+                           ) );
                     }
                     
+                    if ( dotDateTime < timestampLeft ) { continue; }
+                    /* Backup break when grid dot run out of right edge */
+                    if ( dotDateTime > timestampRight ) { break; }
+                    /* Major grid dot is visible */
+                    
+                    /* Found correct timestamp, so now look for corresponding lineId */
+                    idxTabLineIdMajor = _timestamps.FindIndex( idxTabLineIdMajor, e => e >= dotDateTime );
+                    
+                    grid.Dots.Add( new VisBox.GridDot(
+                            _lineIds[idxTabLineIdMajor],
+                            dotDateTime.ToString( timestampFormat )
+                           ) );
                 }
                 
-            } else {
-                GetTimestampsForGridDots( ref grid, timestampFormat );
+                idxClockStart = idx + 1;
+                idx++;
             }
         }
         
