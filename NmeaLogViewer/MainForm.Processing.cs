@@ -449,11 +449,7 @@ namespace NmeaLogViewer {
             }
             
             grid.Dots.Clear(); gridMinor.Dots.Clear();
-            
-            int idxLeft = (int)axLimX.Min;
-            if ( _lineIds.Count > 1 ) {
-                idxLeft = (int)Math.Max( idxLeft, _lineIds[0] );
-            }
+            int idxLeft = (int)( ( _lineIds.Count > 1 ) ? Math.Max( axLimX.Min, _lineIds[0] ) : axLimX.Min );
             
             DateTime timestampLeft  = GetTimestampFromLineId( idxLeft );
             DateTime timestampRight = GetTimestampFromLineId( (int)( axLimX.Max ) );
@@ -473,13 +469,12 @@ namespace NmeaLogViewer {
                 DateTime dtNext = _timestamps[idx + 1];
                 TimeSpan deltaT = new TimeSpan( (dtNext.Ticks % modDay.Ticks) - (dtNow.Ticks % modDay.Ticks) );
                 
-                if ( !( ( deltaT.Ticks < 0 ) || ( idx == ( idxAxLimMax - 2 ) ) ) ) {
+                if ( ( deltaT.Ticks >= 0 ) && ( idx < ( idxAxLimMax - 2 ) )) {
                     continue;
                 }
                 
-                /* Clock return detected */
-                idxClockStop = idx;
-                
+                /* Clock return/overflow detected */
+                idxClockStop = idx;                
                 int idDotInCycle = 0;
                 
                 /* Proceed grid calculation for this part of correct clock timeline */
@@ -489,22 +484,16 @@ namespace NmeaLogViewer {
                 timestampRight  = _timestamps[idxClockStop  ];
                 TimeSpan deltaClockTime = timestampRight - timestampLeft;
                 TimeSpan dotDeltaTime = getTimeSpanForAlignedTimestamp(deltaClockTime, deltaClockLineIds);
+                noMinorDots = CorrectMinorDotsNumber( dotDeltaTime );
                 
                 /* Calculate first dotGrid for this correct clock cycle (should be before axLimX.min) */
                 DateTime dotTimestampBase = new DateTime( (long)( timestampLeft.Ticks / dotDeltaTime.Ticks ) * dotDeltaTime.Ticks );
                 
                 /* Correct first dot */
                 if ( ( dotTimestampBase < timestampLeft ) && ( dotTimestampBase + dotDeltaTime ) > timestampRight ) {
-                    if ( ( timestampLeft - dotTimestampBase ).Ticks < dotDeltaTime.Ticks/2 ) {
-                        while ( dotTimestampBase < timestampLeft ) {
-                            dotTimestampBase += new TimeSpan( dotDeltaTime.Ticks / 2 );
-                        }
-                        dotTimestampBase -= dotDeltaTime;
-                    }
+                    CorrectFirstDot( ref dotTimestampBase, dotDeltaTime, timestampLeft, timestampRight );
                 }
-                
                 int idxTabLineIdMajor = idxClockStart;
-                
                 double scaleDeltaTimeToGoLeftToBase = (double)(timestampLeft - dotTimestampBase).Ticks / deltaClockTime.Ticks;
                 int lineIdClockAlignedStart = (int)(_lineIds[idxClockStart] - scaleDeltaTimeToGoLeftToBase * lineIdClocklen);
                 
@@ -550,6 +539,10 @@ namespace NmeaLogViewer {
                 
                 idxClockStart = idx + 1;
                 idx++;
+            }
+            
+            if ( gridMinor.Dots.Count == 0 ) {
+                gridMinor.Dots.Add( new VisBox.GridDot( 0, "Default" ) );
             }
         }
         
@@ -687,6 +680,47 @@ namespace NmeaLogViewer {
                     } catch {}
                 }
             }
+        }
+        
+        public static void CorrectFirstDot(
+            ref DateTime dotTimestampBase,
+            TimeSpan dotDeltaTime,
+            DateTime timestampLeft,
+            DateTime timestampRight)
+        {
+            try {
+                if ( ( timestampLeft - dotTimestampBase ).Ticks < dotDeltaTime.Ticks/2 ) {
+                    while ( dotTimestampBase < timestampLeft ) {
+                        dotTimestampBase += new TimeSpan( dotDeltaTime.Ticks / 2 );
+                    }
+                    dotTimestampBase -= dotDeltaTime;
+                }
+            } catch {}
+        }
+        
+        public static int CorrectMinorDotsNumber(TimeSpan dotDeltaTime) {
+            int numberGridMinorDots = 2;
+            long[] timebaseStepsSeconds = {
+                24*60*60, //! d h,
+                   60*60, //! 1 h,
+                    1*60, //! 2 min,
+                       1, //! 1 s
+            };
+            
+            int idx = 0;
+            for ( idx = 0; idx < timebaseStepsSeconds.Length; idx++ ) {
+                if ( dotDeltaTime.TotalSeconds < timebaseStepsSeconds[idx] ) { continue; }
+                break;
+            }
+            TimeSpan scaleBaseStep = new TimeSpan(0, 0, 1); // 1 [s]
+            scaleBaseStep = new TimeSpan( scaleBaseStep.Ticks * timebaseStepsSeconds[idx] );
+            int numOfBaseStepsInStep = (int)( dotDeltaTime.Ticks / scaleBaseStep.Ticks );
+            
+            for ( numberGridMinorDots = 3; numberGridMinorDots < 6; numberGridMinorDots++ ) {
+                if ( ( numOfBaseStepsInStep % numberGridMinorDots ) == 0 ) { break; }
+            }
+            
+            return numberGridMinorDots;
         }
         
     }
