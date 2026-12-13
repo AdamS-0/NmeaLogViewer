@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+## [0.12.0] 2026-12-13
+
+### Added
+Added timestamp from ZDA/GGA as GridX labels
+Added aligning timestamps on GridX to incremental by 1, 2, 5, 10, 15, 30 seconds/minutes
+Added variable number of gridMinorDots to full parts of gridMajor dot width
 
 ## [0.11.0] 2026-12-09
 

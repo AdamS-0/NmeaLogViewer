@@ -247,7 +247,7 @@ namespace NmeaLogViewer
             this.rtbRegexes.Name = "rtbRegexes";
             this.rtbRegexes.Size = new System.Drawing.Size(236, 191);
             this.rtbRegexes.TabIndex = 0;
-            this.rtbRegexes.Text = "GGA<=\\$G.GGA,(?<Utc>.*?),(?<Lat>.*?),N,(?<Lon>.*?),E,(?<Fix>.*?),(?<Sat>.*?),(?<D" +
+            this.rtbRegexes.Text = "GGA<=\\$G.GGA,(?<Utc>.*?),(?<Lat>.*?),.,(?<Lon>.*?),.,(?<Fix>.*?),(?<Sat>.*?),(?<D" +
     "op>.*?),(?<Height>.*?),M,(?<Geo>.*?),.*?\\*\n";
             this.toolTip1.SetToolTip(this.rtbRegexes, resources.GetString("rtbRegexes.ToolTip"));
             this.rtbRegexes.TextChanged += new System.EventHandler(this.RtbRegexesTextChanged);

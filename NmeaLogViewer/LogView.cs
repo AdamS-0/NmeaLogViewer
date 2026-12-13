@@ -41,6 +41,16 @@ namespace NmeaLogViewer {
         
         Timer _timerRefresh = new Timer();
         
+        enum GridXLabelType {
+            LineId,
+            Utc,
+            UtcAligned,
+        }
+        
+        private GridXLabelType _gridXLabelType {
+            get { return (GridXLabelType)cmbBxGridXLabelType.SelectedIndex; }
+        }
+        
         public LogView(string fileName = "") {
             InitializeComponent();
             initCommonGridX();
@@ -56,6 +66,7 @@ namespace NmeaLogViewer {
             hScrlBrView.MouseWheel += hScrlBr_mouseWheel;
             vScrlBrCharts.MouseWheel += VScrlBrCharts_mouseWheel;
             InitCmbBxBoundCursorValues();
+            InitCmbBxGridXLabelTypeValues();
         }
         
         private void initCommonGridX() {
@@ -85,6 +96,22 @@ namespace NmeaLogViewer {
                 if (width > maxWidth) maxWidth = width;
             }
             cmbBxCursorBound.ComboBox.Width = maxWidth + 20;
+        }
+        
+        private void InitCmbBxGridXLabelTypeValues() {
+            cmbBxGridXLabelType.Items.Clear();
+            cmbBxGridXLabelType.Items.AddRange( Enum.GetNames(typeof(GridXLabelType)) );
+            cmbBxGridXLabelType.SelectedIndex = (int)GridXLabelType.LineId;
+            int maxWidth = 0;
+            foreach (var item in cmbBxGridXLabelType.Items) {
+                int width = TextRenderer.MeasureText(
+                    item.ToString(),
+                    cmbBxGridXLabelType.Font
+                ).Width;
+
+                if (width > maxWidth) maxWidth = width;
+            }
+            cmbBxGridXLabelType.ComboBox.Width = maxWidth + 20;
         }
         
         public void BindRegexes( ref LineId2Timestamp timestamps, ref List<RegexOption> rgxs, int linesNo ) {
@@ -187,6 +214,23 @@ namespace NmeaLogViewer {
             
             if ( _gridX.Dots == null ) { _gridX.Dots = new List<GridDot>(); }
             _gridX.Dots.Clear();
+            
+            if ( _gridX == null ) {
+                _gridX = new Grid();
+                initCommonGridX();
+            } else if ( _gridX.Pen == null ) {
+                _gridX = new Grid();
+                initCommonGridX();
+            }
+            
+            if ( _gridMinorX == null ) {
+                _gridMinorX = new Grid();
+                initCommonGridX();
+            } else if ( _gridMinorX.Pen == null ) {
+                _gridMinorX = new Grid();
+                initCommonGridX();
+            }
+            
             _gridX.ReCalculateGrid(_axisLimitsX.Min, _axisLimitsX.Max);
             
             if ( _gridMinorX == null ) { _gridMinorX = new Grid(); }
@@ -194,13 +238,13 @@ namespace NmeaLogViewer {
             _gridMinorX.Dots.Clear();
             _gridMinorX.ReCalculateGrid(_axisLimitsX.Min, _axisLimitsX.Max, _gridMinorX.ScaleFactor);
             
-            if ( !chkBxUseUtcInsteadOfLineId.Checked ) { return; }
+            if ( _gridXLabelType == GridXLabelType.LineId ) { return; }
             /* User requested to use UTC tiem tag instead of LineId, so we need to
              * replace currently existing with UTC in format "DD HH:MM:ss.fff" */
             
             if ( _timestamps == null ) { return; }
             
-            if ( chkBxUtcAligned.Checked ) {
+            if ( _gridXLabelType == GridXLabelType.UtcAligned ) {
                 _timestamps.GetTimestampsForGridDots( ref _gridX, ref _gridMinorX, txtBxUtcFormat.Text, _axisLimitsX );
             } else {
                 _timestamps.GetTimestampsForGridDots( ref _gridX, txtBxUtcFormat.Text );
@@ -439,7 +483,10 @@ namespace NmeaLogViewer {
                );
             cursorVert.Value = cursorData.X;
             RequestRefresh();
-            if ( chkBxUseUtcInsteadOfLineId.Checked && !double.IsNaN( cursorData.X ) && !double.IsNaN( cursorData.Y ) ) {
+            if ( ( ( _gridXLabelType == GridXLabelType.Utc ) ||
+                   ( _gridXLabelType == GridXLabelType.UtcAligned ) ) &&
+                 !double.IsNaN( cursorData.X ) && !double.IsNaN( cursorData.Y ) )
+            {
                 lblCursorData.Text = "Cursor: {X=" + cursorData.X + "(" +
                     _timestamps.GetTimestampFromLineId( (int)cursorData.X, txtBxUtcFormat.Text ) +
                     "), Y=" + cursorData.Y + "}";
@@ -710,13 +757,8 @@ namespace NmeaLogViewer {
             pCharts.Top = -vScrlBrCharts.Value;
         }
         
-        void ChkBxUseUtcInsteadOfLineIdCheckedChanged(object sender, EventArgs e) {
-            lblUtcFormat.Enabled = chkBxUseUtcInsteadOfLineId.Checked;
-            txtBxUtcFormat.Enabled = chkBxUseUtcInsteadOfLineId.Checked;
-            RequestRefresh( true );
-        }
-        
-        void ChkBxUtcAlignedCheckedChanged(object sender, EventArgs e) {
+        void CmbBxGridXLabelTypeSelectedIndexChanged(object sender, EventArgs e) {
+            txtBxUtcFormat.Enabled = _gridXLabelType != GridXLabelType.LineId;
             RequestRefresh( true );
         }
         
