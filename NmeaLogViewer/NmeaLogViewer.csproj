@@ -86,6 +86,7 @@
       <DependentUpon>MainForm.cs</DependentUpon>
     </Compile>
     <Compile Include="NmeaLine.cs" />
+    <Compile Include="NodeSeries.cs" />
     <Compile Include="PlotEx.cs" />
     <Compile Include="PlotEx.Designer.cs">
       <DependentUpon>PlotEx.cs</DependentUpon>

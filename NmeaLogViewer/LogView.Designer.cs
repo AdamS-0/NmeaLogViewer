@@ -135,7 +135,6 @@ namespace NmeaLogViewer
             this.trVwData.Size = new System.Drawing.Size(104, 290);
             this.trVwData.TabIndex = 0;
             this.trVwData.AfterCheck += new System.Windows.Forms.TreeViewEventHandler(this.TrVwDataAfterCheck);
-            this.trVwData.AfterSelect += new System.Windows.Forms.TreeViewEventHandler(this.TrVwDataAfterSelect);
             // 
             // btnShowData
             // 
@@ -300,7 +299,6 @@ namespace NmeaLogViewer
             0,
             0,
             0});
-            this.nudLineStop.ValueChanged += new System.EventHandler(this.NudLineStopValueChanged);
             // 
             // panel1
             // 
@@ -338,7 +336,6 @@ namespace NmeaLogViewer
             0,
             0,
             0});
-            this.nudLineStart.ValueChanged += new System.EventHandler(this.NudLineStartValueChanged);
             // 
             // grpBxCharts
             // 
@@ -468,7 +465,6 @@ namespace NmeaLogViewer
             this.Name = "LogView";
             this.Padding = new System.Windows.Forms.Padding(3);
             this.Text = "LogView";
-            this.FormClosing += new System.Windows.Forms.FormClosingEventHandler(this.LogViewFormClosing);
             this.FormClosed += new System.Windows.Forms.FormClosedEventHandler(this.LogViewFormClosed);
             this.grpBxDataSelector.ResumeLayout(false);
             this.grpBxOptions.ResumeLayout(false);

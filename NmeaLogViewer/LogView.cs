@@ -28,18 +28,26 @@ namespace NmeaLogViewer {
         public delegate void RequestRegexesEvent(LogView sender);
         public event RequestRegexesEvent RequestRegexes;
         
-        List<RegexOption> _rgxs = new List<RegexOption>();
-        LineId2Timestamp _timestamps = new LineId2Timestamp();
-            
-        PlotCursor cursorVert = new PlotCursor( 0, PlotCursor.PlotCursorDirection.Vertical );
-        
-        VisBox.AxisLimits _axisLimitsX = new VisBox.AxisLimits();
-        VisBox.Grid _gridX = new VisBox.Grid();
-        VisBox.Grid _gridMinorX = new VisBox.Grid();
-        
-        int _linesNo = 0;
-        
-        Timer _timerRefresh = new Timer();
+        #region PRIVATE
+        private List<RegexOption> _rgxs = new List<RegexOption>();
+        private LineId2Timestamp _timestamps = new LineId2Timestamp();            
+        private PlotCursor cursorVert = new PlotCursor( 0, PlotCursor.PlotCursorDirection.Vertical );        
+        private VisBox.AxisLimits _axisLimitsX = new VisBox.AxisLimits();
+        private VisBox.Grid _gridX = new VisBox.Grid();
+        private VisBox.Grid _gridMinorX = new VisBox.Grid();
+        private int _linesNo = 0;
+        private Timer _timerRefresh = new Timer();
+        private bool _internalChange = false;
+        private bool _lastPressedLShift = false;
+        private bool _requiredRefresh = false;
+        private bool _requiredRefreshForce = false;
+        private DateTime _requestRefreshStart = DateTime.Now;
+        private TimeSpan _lastRefreshingTime = new TimeSpan( 0 );
+        private TimeSpan _timeSpanMaxAllowed = new TimeSpan(0, 0, 0, 0, 500);
+        private GridXLabelType _gridXLabelType {
+            get { return (GridXLabelType)cmbBxGridXLabelType.SelectedIndex; }
+        }
+        #endregion
         
         enum GridXLabelType {
             LineId,
@@ -47,10 +55,7 @@ namespace NmeaLogViewer {
             UtcAligned,
         }
         
-        private GridXLabelType _gridXLabelType {
-            get { return (GridXLabelType)cmbBxGridXLabelType.SelectedIndex; }
-        }
-        
+        #region PUBLIC
         public LogView(string fileName = "") {
             InitializeComponent();
             initCommonGridX();
@@ -61,57 +66,16 @@ namespace NmeaLogViewer {
             updatePChartsWidth();
             updateVScrlBrCharts();
             Text = "LogView: " + fileName;
-            nudLineStart.Value = 0;
-            nudLineStop.Value = 10;
+            nudLineStart.Value = nudLineStart.Minimum;
+            nudLineStop.Value = nudLineStop.Maximum;
             hScrlBrView.MouseWheel += hScrlBr_mouseWheel;
             vScrlBrCharts.MouseWheel += VScrlBrCharts_mouseWheel;
-            InitCmbBxBoundCursorValues();
-            InitCmbBxGridXLabelTypeValues();
+            initCmbBxBoundCursorValues();
+            initCmbBxGridXLabelTypeValues();
         }
         
-        private void initCommonGridX() {
-            _gridX.Autoscale    = false;
-            _gridX.ShowLables   = true;
-            _gridX.GridOn       = true;
-            _gridX.Format       = "0";
-            
-            _gridMinorX.GridOn      = true;
-            _gridMinorX.ShowLables  = false;
-            _gridMinorX.Autoscale   = false;
-            _gridMinorX.ScaleFactor = 0.25f;
-            
-        }
-        
-        private void InitCmbBxBoundCursorValues() {
-            cmbBxCursorBound.Items.Clear();
-            cmbBxCursorBound.Items.AddRange( Enum.GetNames(typeof(Plot.PlotCursorBound)) );
-            cmbBxCursorBound.SelectedIndex = (int)Plot.PlotCursorBound.TO_NEAREST_1D_X;
-            int maxWidth = 0;
-            foreach (var item in cmbBxCursorBound.Items) {
-                int width = TextRenderer.MeasureText(
-                    item.ToString(),
-                    cmbBxCursorBound.Font
-                ).Width;
-
-                if (width > maxWidth) maxWidth = width;
-            }
-            cmbBxCursorBound.ComboBox.Width = maxWidth + 20;
-        }
-        
-        private void InitCmbBxGridXLabelTypeValues() {
-            cmbBxGridXLabelType.Items.Clear();
-            cmbBxGridXLabelType.Items.AddRange( Enum.GetNames(typeof(GridXLabelType)) );
-            cmbBxGridXLabelType.SelectedIndex = (int)GridXLabelType.LineId;
-            int maxWidth = 0;
-            foreach (var item in cmbBxGridXLabelType.Items) {
-                int width = TextRenderer.MeasureText(
-                    item.ToString(),
-                    cmbBxGridXLabelType.Font
-                ).Width;
-
-                if (width > maxWidth) maxWidth = width;
-            }
-            cmbBxGridXLabelType.ComboBox.Width = maxWidth + 20;
+        public void NewDataAvailable() {
+            btnSyncData.BackColor = Color.Yellow;
         }
         
         public void BindRegexes( ref LineId2Timestamp timestamps, ref List<RegexOption> rgxs, int linesNo ) {
@@ -124,8 +88,8 @@ namespace NmeaLogViewer {
             nudLineStart.Maximum = linesNo;
             nudLineStop.Maximum = linesNo;
             
-            nudLineStart.Value = 0;
-            nudLineStop.Value = linesNo;
+            nudLineStart.Value = nudLineStart.Minimum;
+            nudLineStop.Value = nudLineStop.Maximum;
             
             _linesNo = linesNo;
             
@@ -140,13 +104,10 @@ namespace NmeaLogViewer {
             _timerRefresh.Tick += _timerRefresh_Tick;
             _timerRefresh.Start();
         }
+        #endregion
         
-        
-        void LogViewFormClosing(object sender, FormClosingEventArgs e) {
-              
-        }
-        
-        void LogViewFormClosed(object sender, FormClosedEventArgs e) {
+        #region PRIVATE_GUI
+        private void LogViewFormClosed(object sender, FormClosedEventArgs e) {
             _rgxs = null;
             foreach (Control control in pCharts.Controls) {
                 if ( control.GetType() != typeof(PlotEx) ) {
@@ -163,102 +124,75 @@ namespace NmeaLogViewer {
             this.Dispose();
         }
         
-        private bool _requiredRefresh = false;
-        private bool _requiredRefreshForce = false;
-        private DateTime _requestRefreshStart = DateTime.Now;
-        private TimeSpan _lastRefreshingTime = new TimeSpan( 0 );
-        private TimeSpan _timeSpanMaxAllowed = new TimeSpan(0, 0, 0, 0, 500);
-        private void RequestRefresh(bool forceRefresh = false) {
-            _requestRefreshStart = DateTime.Now;
-            _requiredRefresh = true;
-            _requiredRefreshForce |= forceRefresh;
+        private void BtnRefreshClick ( object sender, EventArgs e ) {
+            whenCheckedChanged();
         }
         
-        void _timerRefresh_Tick(object sender, EventArgs e) {
-            updateCursor();
-            if ( !_requiredRefresh ) { return; }
-            
-            if ( _lastRefreshingTime.TotalMilliseconds > _timeSpanMaxAllowed.TotalMilliseconds ) {
-                if ( ( DateTime.Now - _requestRefreshStart ).TotalMilliseconds < 500 ) { return; }
-            }
-            
-            Stopwatch sw = new Stopwatch();
-            sw.Start();
-            updateGridX();
-            this.RefreshPlots();
-            sw.Stop();
-            _lastRefreshingTime = sw.Elapsed;
-            lblRefreshTime.Text = _lastRefreshingTime.ToString();
-            _requiredRefresh = false;
+        private void BtnSyncDataClick(object sender, EventArgs e) {
+            if ( RequestRegexes != null ) { RequestRegexes(this); }
         }
         
-        private bool _lastPressedLShift = false;
-        private void updateCursor() {
-            bool LCtrlPressed = false;
-            bool LShiftPressed = false;
-            
-            if( GetAsyncKeyState( Keys.LShiftKey ) != 0 ) { LShiftPressed = true; }
-            
-            if ( LShiftPressed ) {
-                if ( GetAsyncKeyState( Keys.LControlKey  ) != 0 ) { LCtrlPressed = true; }
-                Cursor = LCtrlPressed ? Cursors.SizeWE : Cursors.NoMoveHoriz;
+        private void TrVwDataAfterCheck(object sender, TreeViewEventArgs e) {
+            propagateCheck( e.Node, e.Node.Checked );
+        }
+        
+        private void plot_MouseEnter(object sender, EventArgs e) {
+            if ( sender.GetType() != typeof(VisBox.Plot) ) { return; }
+            Plot plot = sender as Plot;
+            if ( plot.Tag == null ) { return; }
+            if ( plot.Tag.GetType() != typeof(PlotEx) ) { return; }
+            ((PlotEx)(plot.Tag)).PlotCursorHor.Show = true;
+        }
+        
+        private void plot_MouseLeave(object sender, EventArgs e) {
+            if ( sender.GetType() != typeof(VisBox.Plot) ) { return; }
+            Plot plot = sender as Plot;
+            if ( plot.Tag == null ) { return; }
+            if ( plot.Tag.GetType() != typeof(PlotEx) ) { return; }
+            ((PlotEx)(plot.Tag)).PlotCursorHor.Show = false;
+        }
+        
+        private void plot_MouseMove(object sender, MouseEventArgs e) {
+            if ( sender.GetType() != typeof(VisBox.Plot) ) { return; }
+            /* This is Plot! */
+            Plot plot = sender as Plot;
+            PointF cursorData = plot.GetCursorData(
+                (Plot.PlotCursorBound)cmbBxCursorBound.SelectedIndex
+               );
+            cursorVert.Value = cursorData.X;
+            requestRefresh();
+            if ( ( ( _gridXLabelType == GridXLabelType.Utc ) ||
+                   ( _gridXLabelType == GridXLabelType.UtcAligned ) ) &&
+                 !double.IsNaN( cursorData.X ) && !double.IsNaN( cursorData.Y ) )
+            {
+                lblCursorData.Text = "Cursor: {X=" + cursorData.X + "(" +
+                    _timestamps.GetTimestampFromLineId( (int)cursorData.X, txtBxUtcFormat.Text ) +
+                    "), Y=" + cursorData.Y + "}";
             } else {
-                if ( _lastPressedLShift ) { Cursor = Cursors.Arrow; }
+                lblCursorData.Text = "Cursor: {X=" + cursorData.X + ", Y=" + cursorData.Y + "}";
             }
-            _lastPressedLShift = LShiftPressed;
+            
+            if ( plot.Tag == null ) { return; }
+            if ( plot.Tag.GetType() != typeof(PlotEx) ) { return; }
+            ((PlotEx)(plot.Tag)).PlotCursorHor.Value = cursorData.Y;
         }
         
-        private void updateGridX() {
-            /* Calculate new labels for GridX! */
-            if ( _gridX == null ) { return; }
-            
-            if ( _gridX.Dots == null ) { _gridX.Dots = new List<GridDot>(); }
-            _gridX.Dots.Clear();
-            
-            if ( _gridX == null ) {
-                _gridX = new Grid();
-                initCommonGridX();
-            } else if ( _gridX.Pen == null ) {
-                _gridX = new Grid();
-                initCommonGridX();
-            }
-            
-            if ( _gridMinorX == null ) {
-                _gridMinorX = new Grid();
-                initCommonGridX();
-            } else if ( _gridMinorX.Pen == null ) {
-                _gridMinorX = new Grid();
-                initCommonGridX();
-            }
-            
-            _gridX.ReCalculateGrid(_axisLimitsX.Min, _axisLimitsX.Max);
-            
-            if ( _gridMinorX == null ) { _gridMinorX = new Grid(); }
-            if ( _gridMinorX.Dots == null ) { _gridMinorX.Dots = new List<GridDot>(); }
-            _gridMinorX.Dots.Clear();
-            _gridMinorX.ReCalculateGrid(_axisLimitsX.Min, _axisLimitsX.Max, _gridMinorX.ScaleFactor);
-            
-            if ( _gridXLabelType == GridXLabelType.LineId ) { return; }
-            /* User requested to use UTC tiem tag instead of LineId, so we need to
-             * replace currently existing with UTC in format "DD HH:MM:ss.fff" */
-            
-            if ( _timestamps == null ) { return; }
-            
-            if ( _gridXLabelType == GridXLabelType.UtcAligned ) {
-                _timestamps.GetTimestampsForGridDots( ref _gridX, ref _gridMinorX, txtBxUtcFormat.Text, _axisLimitsX );
-            } else {
-                _timestamps.GetTimestampsForGridDots( ref _gridX, txtBxUtcFormat.Text );
-            }
-            
+        private void plot_MouseWheel(object sender, MouseEventArgs e) {
+            OnScroll( e.Delta );
         }
         
-        bool _internalChange = false;
+        private void HScrlBrViewValueChanged(object sender, EventArgs e) {
+            if ( !_internalChange ) {
+                _axisLimitsX.Min = (float)( hScrlBrView.Value );
+                _axisLimitsX.Max = _axisLimitsX.Min + (float)( hScrlBrView.LargeChange );
+                nudLineStart.Value = Math.Max( (int)_axisLimitsX.Min, nudLineStart  .Minimum );
+                nudLineStop .Value = Math.Min( (int)_axisLimitsX.Max, nudLineStop   .Maximum );
+                if ( !_internalChange ) { requestRefresh( forceRefresh: true); }
+            }
+        }
+        
         private void hScrlBr_mouseWheel(object sender, MouseEventArgs e) {
             OnScroll( e.Delta, false, scrollHorizontal: true );
-        }
-
-        void plot_MouseWheel(object sender, MouseEventArgs e) {
-            OnScroll( e.Delta );
         }
         
         private void OnScroll(int mouseWheelDelta, bool scrollVertical = false, bool scrollHorizontal = false) {
@@ -316,15 +250,15 @@ namespace NmeaLogViewer {
             }
             
             _internalChange = true;
-            hScrlBrView .Value = (int)xMin;
+            hScrlBrView .Value = Math.Max( (int)xMin, hScrlBrView .Minimum);
             hScrlBrView .LargeChange = (int)xDst;
             
             _axisLimitsX.Min = (float)( hScrlBrView.Value );
             _axisLimitsX.Max = _axisLimitsX.Min + (float)( hScrlBrView.LargeChange );
-            nudLineStart.Value = (int)_axisLimitsX.Min;
-            nudLineStop .Value = (int)_axisLimitsX.Max;
+            nudLineStart.Value = Math.Max( (int)_axisLimitsX.Min, nudLineStart.Minimum );
+            nudLineStop .Value = Math.Min( (int)_axisLimitsX.Max, nudLineStop.Maximum );
             _internalChange = false;
-            RequestRefresh( forceRefresh: true);
+            requestRefresh( forceRefresh: true);
         }
         
         private void OnScroll_vertical(int mouseWheelDelta) {
@@ -339,72 +273,213 @@ namespace NmeaLogViewer {
             
         }
         
-        void NudLineStartValueChanged ( object sender, EventArgs e ) {
-//            if ( !_internalChange ) {
-//                _internalChange = true;
-//                _axisLimitsX.Min = (float)(nudLineStart.Value);
-//                hScrlBrView.Value = (int)_axisLimitsX.Min;
-//                hScrlBrView.LargeChange = (int)_axisLimitsX.Max - (int)_axisLimitsX.Min;
-//                RefreshPlots();
-//                _internalChange = false;
-//            }
-        }
-        
-        void NudLineStopValueChanged ( object sender, EventArgs e ) {
-//            if ( !_internalChange ) {
-//                _internalChange = true;
-//                _axisLimitsX.Max = (float)(nudLineStop.Value);
-//                hScrlBrView.Value = (int)_axisLimitsX.Min;
-//                hScrlBrView.LargeChange = (int)_axisLimitsX.Max - (int)_axisLimitsX.Min;
-//                RefreshPlots();
-//                _internalChange = false;
-//            }
-        }
-        
-        void HScrlBrViewValueChanged(object sender, EventArgs e) {
-            if ( !_internalChange ) {
-                _axisLimitsX.Min = (float)( hScrlBrView.Value );
-                _axisLimitsX.Max = _axisLimitsX.Min + (float)( hScrlBrView.LargeChange );
-                try { nudLineStart.Value = (int)_axisLimitsX.Min; } catch {}
-                try { nudLineStop .Value = (int)_axisLimitsX.Max; } catch {}
-                if ( !_internalChange ) { RequestRefresh( forceRefresh: true); }
+        private void plotEx_lblStatictics_SizeChanged(object sender, EventArgs e) {
+            Label lblSender = sender as Label;
+            foreach (Control control in pCharts.Controls) {
+                if ( control.GetType() != typeof(PlotEx) ) { continue; }
+                PlotEx plotEx = control as PlotEx;
+                if ( plotEx._lblStatictics == lblSender ) { continue; }
+                plotEx._lblStatictics.Width = lblSender.Width;
             }
+            requestRefresh( forceRefresh: true );
         }
         
-        void PropagateCheck(TreeNode node, bool newState) {
+        private void plotEx_plotHist_SizeChanged(object sender, EventArgs e) {
+            Plot plotSender = sender as Plot;
+            foreach (Control control in pCharts.Controls) {
+                if ( control.GetType() != typeof(PlotEx) ) { continue; }
+                PlotEx plotEx = control as PlotEx;
+                if ( plotEx.plotHist == plotSender ) { continue; }
+                plotEx.HistPlotWidth = plotSender.Width;
+            }
+            requestRefresh( forceRefresh: true );
+        }
+        
+        private void PChartsSizeChanged ( object sender, EventArgs e ) {
+            requestRefresh();
+        }
+        
+        private void Plot_SizeChanged ( object sender, EventArgs e ) {
+            if ( sender.GetType() != typeof( PlotEx ) ) { return; }
+            requestRefresh();
+            updatePChartsHeight();
+        }
+        
+        private void ChkBxShowMarkerCheckedChanged(object sender, EventArgs e) {
+            foreach (Control control in pCharts.Controls) {
+                if ( control.GetType() != typeof(PlotEx) ) { continue; }
+                PlotEx plotEx = control as PlotEx;
+                try {
+                    if ( plotEx.plot.Series == null ) { continue; }
+                    foreach( VisBox.Series ser in plotEx.plot.Series ) {
+                        ser.Marker.Symbol = chkBxShowMarker.Checked ? '+' : ' ';
+                    }
+                } catch {}
+            }
+            requestRefresh( forceRefresh: true );
+        }
+        
+        private void ChkBxShowHistCheckedChanged(object sender, EventArgs e) {
+            foreach (Control control in pCharts.Controls) {
+                if ( control.GetType() != typeof(PlotEx) ) { continue; }
+                PlotEx plotEx = control as PlotEx;
+                plotEx.ShowHistogram = chkBxShowHist.Checked;
+            }
+            requestRefresh(true);
+        }
+        
+        private void ChkBxPlotStatsCheckedChanged(object sender, EventArgs e) {
+            foreach (Control control in pCharts.Controls) {
+                if ( control.GetType() != typeof(PlotEx) ) { continue; }
+                PlotEx plotEx = control as PlotEx;
+                plotEx.ShowStatistic = chkBxPlotStats.Checked;
+            }
+            requestRefresh(true);
+        }
+        
+        private void ChkBxPlotDiffCheckedChanged(object sender, EventArgs e) {
+            whenCheckedChanged();
+            requestRefresh(true);
+        }
+        
+        private void PChartsParentResize(object sender, EventArgs e) {
+            updatePChartsWidth();
+            updateVScrlBrCharts();
+        }
+        
+        private void VScrlBrCharts_mouseWheel(object sender, MouseEventArgs e) {
+            OnScroll( e.Delta, scrollVertical: true );
+        }
+        
+        private void VScrlBrChartsValueChanged(object sender, EventArgs e) {
+            pCharts.Top = -vScrlBrCharts.Value;
+        }
+        
+        private void CmbBxGridXLabelTypeSelectedIndexChanged(object sender, EventArgs e) {
+            txtBxUtcFormat.Enabled = _gridXLabelType != GridXLabelType.LineId;
+            requestRefresh( true );
+        }
+        #endregion
+        
+        private void propagateCheck(TreeNode node, bool newState) {
             for ( int idxChild = 0; idxChild < node.Nodes.Count; idxChild++ ) {
                 node.Nodes[idxChild].Checked = newState;
                 if ( node.Nodes[idxChild].Nodes.Count > 0 ) {
-                    PropagateCheck(node.Nodes[idxChild], newState);
+                    propagateCheck(node.Nodes[idxChild], newState);
                 }
             }
         }
         
-        bool nowFirstCheck = false;
-        void TrVwDataAfterCheck(object sender, TreeViewEventArgs e) {
-            PropagateCheck( e.Node, e.Node.Checked );
-            if ( !nowFirstCheck ) {
-//                nowFirstCheck = true;
-//                WhenCheckedChanged();
-//                nowFirstCheck = false;
+        private void updateCursor() {
+            bool LCtrlPressed = false;
+            bool LShiftPressed = false;
+            
+            if( GetAsyncKeyState( Keys.LShiftKey ) != 0 ) { LShiftPressed = true; }
+            
+            if ( LShiftPressed ) {
+                if ( GetAsyncKeyState( Keys.LControlKey  ) != 0 ) { LCtrlPressed = true; }
+                Cursor = LCtrlPressed ? Cursors.SizeWE : Cursors.NoMoveHoriz;
+            } else {
+                if ( _lastPressedLShift ) { Cursor = Cursors.Arrow; }
             }
+            _lastPressedLShift = LShiftPressed;
         }
         
-        void TrVwDataAfterSelect ( object sender, TreeViewEventArgs e ) {
+        private void updateGridX() {
+            /* Calculate new labels for GridX! */
+            if ( _gridX == null ) { return; }
+            
+            if ( _gridX.Dots == null ) { _gridX.Dots = new List<GridDot>(); }
+            _gridX.Dots.Clear();
+            
+            checkGridXIfOk();
+            
+            _gridX.ReCalculateGrid(_axisLimitsX.Min, _axisLimitsX.Max);
+            
+            if ( _gridMinorX == null ) { _gridMinorX = new Grid(); }
+            if ( _gridMinorX.Dots == null ) { _gridMinorX.Dots = new List<GridDot>(); }
+            _gridMinorX.Dots.Clear();
+            _gridMinorX.ReCalculateGrid(_axisLimitsX.Min, _axisLimitsX.Max, _gridMinorX.ScaleFactor);
+            
+            if ( _gridXLabelType == GridXLabelType.LineId ) { return; }
+            /* User requested to use UTC tiem tag instead of LineId, so we need to
+             * replace currently existing with UTC in format "DD HH:MM:ss.fff" */
+            
+            if ( _timestamps == null ) { return; }
+            
+            if ( _gridXLabelType == GridXLabelType.UtcAligned ) {
+                _timestamps.GetTimestampsForGridDots( ref _gridX, ref _gridMinorX, txtBxUtcFormat.Text, _axisLimitsX );
+            } else {
+                _timestamps.GetTimestampsForGridDots( ref _gridX, txtBxUtcFormat.Text );
+            }
             
         }
         
-        private void TryAddDataWhenChecked( ref TreeNode node, ref bool isFirstPlot, string strDataTitle = "" ) {
+        private void checkGridXIfOk() {
+            if ( _gridX == null ) {
+                _gridX = new Grid();
+                initCommonGridX();
+            } else if ( _gridX.Pen == null ) {
+                _gridX = new Grid();
+                initCommonGridX();
+            }
+            
+            if ( _gridMinorX == null ) {
+                _gridMinorX = new Grid();
+                initCommonGridX();
+            } else if ( _gridMinorX.Pen == null ) {
+                _gridMinorX = new Grid();
+                initCommonGridX();
+            }
+        }
+        
+        private void initCommonGridX() {
+            _gridX.Autoscale    = false;
+            _gridX.ShowLables   = true;
+            _gridX.GridOn       = true;
+            _gridX.Format       = "0";
+            
+            _gridMinorX.GridOn      = true;
+            _gridMinorX.ShowLables  = false;
+            _gridMinorX.Autoscale   = false;
+            _gridMinorX.ScaleFactor = 0.25f;
+            
+        }
+        
+        private int cmbBxGetMaxWidth(ComboBox cmbBx) {
+            int maxWidth = 0;
+            foreach (var item in cmbBx.Items) {
+                int width = TextRenderer.MeasureText( item.ToString(), cmbBx.Font ).Width;
+                if (width > maxWidth) { maxWidth = width; }
+            }
+            return maxWidth;
+        }
+        
+        private void initCmbBxBoundCursorValues() {
+            cmbBxCursorBound.Items.Clear();
+            cmbBxCursorBound.Items.AddRange( Enum.GetNames(typeof(Plot.PlotCursorBound)) );
+            cmbBxCursorBound.SelectedIndex = (int)Plot.PlotCursorBound.TO_NEAREST_1D_X;
+            cmbBxCursorBound.ComboBox.Width = cmbBxGetMaxWidth(cmbBxCursorBound.ComboBox) + 20;
+        }
+        
+        private void initCmbBxGridXLabelTypeValues() {
+            cmbBxGridXLabelType.Items.Clear();
+            cmbBxGridXLabelType.Items.AddRange( Enum.GetNames(typeof(GridXLabelType)) );
+            cmbBxGridXLabelType.SelectedIndex = (int)GridXLabelType.LineId;
+            cmbBxGridXLabelType.ComboBox.Width = cmbBxGetMaxWidth(cmbBxGridXLabelType.ComboBox) + 20;
+        }
+        
+        private void tryAddDataWhenChecked( ref TreeNode node, ref bool isFirstPlot, string strDataTitle = "" ) {
             if ( node.Nodes.Count > 0 ) {
                 for ( int idx = 0; idx < node.Nodes.Count; idx++ ) {
                     TreeNode nodeChild = node.Nodes[idx];
-                    TryAddDataWhenChecked( ref nodeChild, ref isFirstPlot,
+                    tryAddDataWhenChecked( ref nodeChild, ref isFirstPlot,
                                           strDataTitle + ( strDataTitle.Length == 0 ? "" : " - " ) + node.Text );
                 }
             } else if ( node.Checked ) {
                 if ( node.Tag != null ) {
                     NodeSeries nodeSer = node.Tag as NodeSeries;
-                    VisBox.Plot plot = AddNewPlot( ref nodeSer.DataX, ref nodeSer.DataY, ref isFirstPlot, strDataTitle + " - " + node.Text );
+                    VisBox.Plot plot = addNewPlot( ref nodeSer.DataX, ref nodeSer.DataY, ref isFirstPlot, strDataTitle + " - " + node.Text );
                     if ( ( plot != null ) && ( nodeSer.Dict.Key.Count > 0 ) ) {
                         plot.gridY.Autoscale = false;
                         plot.AxisLimitsY.Autoscale = false;
@@ -424,7 +499,7 @@ namespace NmeaLogViewer {
                             dataDiffY.Add( nodeSer.DataY[idx] - nodeSer.DataY[idx - 1] );
                         }
                             
-                        VisBox.Plot plotDiff = AddNewPlot( ref nodeSer.DataX, ref dataDiffY,
+                        VisBox.Plot plotDiff = addNewPlot( ref nodeSer.DataX, ref dataDiffY,
                                                           ref isFirstPlot, strDataTitle + " - " + node.Text + " - Diff" );
 
                     }
@@ -433,7 +508,7 @@ namespace NmeaLogViewer {
             }
         }
         
-        private void WhenCheckedChanged() {
+        private void whenCheckedChanged() {
             foreach (Control control in pCharts.Controls) {
                 if ( control.GetType() != typeof(PlotEx) ) { continue; }
                 PlotEx plotEx = control as PlotEx;
@@ -449,7 +524,7 @@ namespace NmeaLogViewer {
             
             for ( int idx = 0; idx < trVwData.Nodes.Count; idx++ ) {
                 TreeNode nodeChild = trVwData.Nodes[idx];
-                TryAddDataWhenChecked( ref nodeChild, ref isFirstPlot );
+                tryAddDataWhenChecked( ref nodeChild, ref isFirstPlot );
             }
             updatePChartsHeight();
             vScrlBrCharts.Value = 0;
@@ -457,59 +532,50 @@ namespace NmeaLogViewer {
             pCharts.ResumeLayout();
         }
         
-        
-        void plot_MouseEnter(object sender, EventArgs e) {
-            if ( sender.GetType() != typeof(VisBox.Plot) ) { return; }
-            Plot plot = sender as Plot;
-            if ( plot.Tag == null ) { return; }
-            if ( plot.Tag.GetType() != typeof(PlotEx) ) { return; }
-            ((PlotEx)(plot.Tag)).PlotCursorHor.Show = true;
+        private void formatPlotMain( ref Plot plot ) {
+            plot.gridY.Format       = "0.0000";
+            plot.gridY.ShowLables   = true;
+            plot.gridY.LabelColor   = Color.DarkMagenta;
+            plot.gridY.LineColor    = Color.SlateGray;
+            plot.gridY.Autoscale    = true;
         }
         
-        void plot_MouseLeave(object sender, EventArgs e) {
-            if ( sender.GetType() != typeof(VisBox.Plot) ) { return; }
-            Plot plot = sender as Plot;
-            if ( plot.Tag == null ) { return; }
-            if ( plot.Tag.GetType() != typeof(PlotEx) ) { return; }
-            ((PlotEx)(plot.Tag)).PlotCursorHor.Show = false;
+        private void formatPlotHist( ref Plot plotHist ) {
+            plotHist.gridX.LineColor         = Color.SlateGray;
+            plotHist.gridY.LineColor         = Color.SlateGray;
+            plotHist.gridX.GridOn            = true;
+            plotHist.gridX.ShowLables        = true;
+            plotHist.gridX.Format            = "0";
+            plotHist.gridXminor.GridOn       = true;
+            plotHist.gridXminor.ShowLables   = false;
+            plotHist.gridXminor.Autoscale    = true;
+            plotHist.gridXminor.ScaleFactor  = 0.5f;
         }
         
-        void plot_MouseMove(object sender, MouseEventArgs e) {
-            if ( sender.GetType() != typeof(VisBox.Plot) ) { return; }
-            /* This is Plot! */
-            Plot plot = sender as Plot;
-            PointF cursorData = plot.GetCursorData(
-                (Plot.PlotCursorBound)cmbBxCursorBound.SelectedIndex
-               );
-            cursorVert.Value = cursorData.X;
-            RequestRefresh();
-            if ( ( ( _gridXLabelType == GridXLabelType.Utc ) ||
-                   ( _gridXLabelType == GridXLabelType.UtcAligned ) ) &&
-                 !double.IsNaN( cursorData.X ) && !double.IsNaN( cursorData.Y ) )
-            {
-                lblCursorData.Text = "Cursor: {X=" + cursorData.X + "(" +
-                    _timestamps.GetTimestampFromLineId( (int)cursorData.X, txtBxUtcFormat.Text ) +
-                    "), Y=" + cursorData.Y + "}";
-            } else {
-                lblCursorData.Text = "Cursor: {X=" + cursorData.X + ", Y=" + cursorData.Y + "}";
+        private void calculateAxisLimitsY( ref double yLimMin, ref double yLimMax, ref List<float> dataY ) {
+            double fMin = 0.0f, fMax = 0.0f;
+            
+            if ( dataY.Count > 0 ) {
+                fMin = dataY.Min();
+                fMax = dataY.Max();
             }
             
-            if ( plot.Tag == null ) { return; }
-            if ( plot.Tag.GetType() != typeof(PlotEx) ) { return; }
-            ((PlotEx)(plot.Tag)).PlotCursorHor.Value = cursorData.Y;
-        }
-
-        void HandleRequiredRefreshEvent(object sender) {
-            _requiredRefreshForce = true;
-            RequestRefresh();
+            double deltaY = Math.Abs( fMax - fMin );
+            if ( deltaY == 0.0 ) { deltaY = 1; }
+            fMin -= 0.1f*deltaY;
+            fMax += 0.1f*deltaY;
+            
+            yLimMin = fMin; yLimMax = fMax;
         }
         
-        private VisBox.Plot AddNewPlot( ref List<float> dataX, ref List<float> dataY, ref bool isFirstPlot, string plotTitle = "" ) {
+        private VisBox.Plot addNewPlot( ref List<float> dataX, ref List<float> dataY, ref bool isFirstPlot, string plotTitle = "" ) {
             if ( dataX == null ) { return null; }
             if ( dataY == null ) { return null; }
-            
             if ( dataX.Count != dataY.Count ) { return null; }
             if ( dataY.Count <= 0 ) { return null; }
+            
+            isFirstPlot = false;
+            checkGridXIfOk();
             
             PlotEx plotEx = new PlotEx();
             plotEx.ShowHistogram = chkBxShowHist.Checked;
@@ -521,48 +587,17 @@ namespace NmeaLogViewer {
             VisBox.Plot plot = plotEx.plot;
             plot.Title = plotTitle;
             
-            plot.AxisLimitsX        = _axisLimitsX;
-            
-            if ( _gridX == null ) {
-                _gridX = new Grid();
-                initCommonGridX();
-            } else if ( _gridX.Pen == null ) {
-                _gridX = new Grid();
-                initCommonGridX();
-            }
-            
-            if ( _gridMinorX == null ) {
-                _gridMinorX = new Grid();
-                initCommonGridX();
-            } else if ( _gridMinorX.Pen == null ) {
-                _gridMinorX = new Grid();
-                initCommonGridX();
-            }
-            
-            
-            plot.gridX = _gridX;
+            plot.AxisLimitsX= _axisLimitsX;
+            plot.gridX      = _gridX;
             plot.gridXminor = _gridMinorX;
             
-            plot.gridY.Format       = "0.0000";
-            plot.gridY.ShowLables   = true;
-            plot.gridY.LabelColor   = Color.DarkMagenta;
-            plot.gridY.LineColor    = Color.SlateGray;
-            plot.gridY.Autoscale    = true;
-            isFirstPlot = false;
+            formatPlotMain( ref plot );
+            plot.RequiredRefresh += handleRequiredRefreshEvent;
             
-            plot.RequiredRefresh += HandleRequiredRefreshEvent;
-            
-            plotEx.plotHist.gridX.LineColor         = Color.SlateGray;
-            plotEx.plotHist.gridY.LineColor         = Color.SlateGray;
-            plotEx.plotHist.gridX.GridOn            = true;
-            plotEx.plotHist.gridX.ShowLables        = true;
-            plotEx.plotHist.gridX.Format            = "0";
-            plotEx.plotHist.gridXminor.GridOn       = true;
-            plotEx.plotHist.gridXminor.ShowLables   = false;
-            plotEx.plotHist.gridXminor.Autoscale    = true;
-            plotEx.plotHist.gridXminor.ScaleFactor  = 0.5f;
-            plotEx.plotHist.SizeChanged += plotEx_plotHist_SizeChanged;
-            plotEx._lblStatictics.SizeChanged += plotEx_lblStatictics_SizeChanged;;
+            VisBox.Plot plotHist = plotEx.plotHist;
+            formatPlotHist( ref plotHist );
+            plotHist.SizeChanged += plotEx_plotHist_SizeChanged;
+            plotEx._lblStatictics.SizeChanged += plotEx_lblStatictics_SizeChanged;
             
             /* Add cursors */
             plot.MouseMove += plot_MouseMove;
@@ -573,24 +608,11 @@ namespace NmeaLogViewer {
             /* Add common vertical cursor */
             plot.Cursors.Add( cursorVert );
             
-            double fMin = 0.0f;
-            double fMax = 0.0f;
-            
-            if ( dataY.Count > 0 ) {
-                fMin = dataY.Min();
-                fMax = dataY.Max();
-            }
-            
-            double deltaY = Math.Abs( fMax - fMin );
-            if ( deltaY == 0.0 ) {
-                deltaY = 1;
-            }
-            
-            fMin -= 0.1f*deltaY;
-            fMax += 0.1f*deltaY;
-            
-            plot.AxisLimitsY.Min = fMin;
-            plot.AxisLimitsY.Max = fMax;
+            double yLimMin = 0;
+            double yLimMax = 0;
+            calculateAxisLimitsY( ref yLimMin, ref yLimMax, ref dataY );
+            plot.AxisLimitsY.Min = yLimMin;
+            plot.AxisLimitsY.Max = yLimMax;
             
             plot.AddSeries( ref s1 );
             plotEx.Dock = DockStyle.Top;
@@ -605,12 +627,39 @@ namespace NmeaLogViewer {
             splitter.Height = 5;
             splitter.BringToFront();
             
-            _requiredRefreshForce = true;
-            
+            requestRefresh( forceRefresh: true );
             return plot;
         }
         
-        private void RefreshPlots() {
+        private void handleRequiredRefreshEvent(object sender) {
+            requestRefresh( forceRefresh: true );
+        }
+        
+        private void requestRefresh(bool forceRefresh = false) {
+            _requestRefreshStart = DateTime.Now;
+            _requiredRefresh = true;
+            _requiredRefreshForce |= forceRefresh;
+        }
+        
+        private void _timerRefresh_Tick(object sender, EventArgs e) {
+            updateCursor();
+            if ( !_requiredRefresh ) { return; }
+            
+            if ( _lastRefreshingTime.TotalMilliseconds > _timeSpanMaxAllowed.TotalMilliseconds ) {
+                if ( ( DateTime.Now - _requestRefreshStart ).TotalMilliseconds < 500 ) { return; }
+            }
+            
+            Stopwatch sw = new Stopwatch();
+            sw.Start();
+            updateGridX();
+            refreshPlots();
+            sw.Stop();
+            _lastRefreshingTime = sw.Elapsed;
+            lblRefreshTime.Text = _lastRefreshingTime.ToString();
+            _requiredRefresh = false;
+        }
+        
+        private void refreshPlots() {
             pCharts.SuspendLayout();
             
             foreach (Control control in pCharts.Controls) {
@@ -639,100 +688,6 @@ namespace NmeaLogViewer {
             pCharts.ResumeLayout();
         }
         
-        void plotEx_lblStatictics_SizeChanged(object sender, EventArgs e) {
-            Label lblSender = sender as Label;
-            foreach (Control control in pCharts.Controls) {
-                if ( control.GetType() != typeof(PlotEx) ) { continue; }
-                PlotEx plotEx = control as PlotEx;
-                if ( plotEx._lblStatictics == lblSender ) { continue; }
-                plotEx._lblStatictics.Width = lblSender.Width;
-            }
-            _requiredRefreshForce = true;
-            RequestRefresh();
-        }
-        
-        void plotEx_plotHist_SizeChanged(object sender, EventArgs e) {
-            Plot plotSender = sender as Plot;
-            foreach (Control control in pCharts.Controls) {
-                if ( control.GetType() != typeof(PlotEx) ) { continue; }
-                PlotEx plotEx = control as PlotEx;
-                if ( plotEx.plotHist == plotSender ) { continue; }
-                plotEx.HistPlotWidth = plotSender.Width;
-            }
-            _requiredRefreshForce = true;
-            RequestRefresh();
-        }
-        
-        void BtnRefreshClick ( object sender, EventArgs e ) {
-            WhenCheckedChanged();
-        }
-        
-        void PChartsSizeChanged ( object sender, EventArgs e ) {
-            RequestRefresh();
-        }
-        
-        void Plot_SizeChanged ( object sender, EventArgs e ) {
-            if ( sender.GetType() != typeof( PlotEx ) ) { return; }
-            RequestRefresh();
-            updatePChartsHeight();
-        }
-        
-        void BtnSyncDataClick(object sender, EventArgs e) {
-            if ( RequestRegexes != null ) { RequestRegexes(this); }
-        }
-        
-        
-        void ChkBxShowMarkerCheckedChanged(object sender, EventArgs e) {
-            foreach (Control control in pCharts.Controls) {
-                if ( control.GetType() != typeof(PlotEx) ) { continue; }
-                PlotEx plotEx = control as PlotEx;
-                try {
-                    if ( plotEx.plot.Series == null ) { continue; }
-                    foreach( VisBox.Series ser in plotEx.plot.Series ) {
-                        ser.Marker.Symbol = chkBxShowMarker.Checked ? '+' : ' ';
-                    }
-                } catch {}
-            }
-            RequestRefresh( forceRefresh: true );
-        }
-        
-        void ChkBxShowHistCheckedChanged(object sender, EventArgs e) {
-            foreach (Control control in pCharts.Controls) {
-                if ( control.GetType() != typeof(PlotEx) ) { continue; }
-                PlotEx plotEx = control as PlotEx;
-                plotEx.ShowHistogram = chkBxShowHist.Checked;
-            }
-            RequestRefresh(true);
-        }
-        
-        void ChkBxPlotStatsCheckedChanged(object sender, EventArgs e) {
-            foreach (Control control in pCharts.Controls) {
-                if ( control.GetType() != typeof(PlotEx) ) { continue; }
-                PlotEx plotEx = control as PlotEx;
-                plotEx.ShowStatistic = chkBxPlotStats.Checked;
-            }
-            RequestRefresh(true);
-        }
-        
-        void ChkBxPlotDiffCheckedChanged(object sender, EventArgs e) {
-            _requiredRefreshForce = true;
-            WhenCheckedChanged();
-        }
-        
-        public void NewDataAvailable() {
-            btnSyncData.BackColor = Color.Yellow;
-        }
-        
-        
-        void PChartsParentResize(object sender, EventArgs e) {
-            updatePChartsWidth();
-            updateVScrlBrCharts();
-        }
-        
-        void VScrlBrCharts_mouseWheel(object sender, MouseEventArgs e) {
-            OnScroll( e.Delta, scrollVertical: true );
-        }
-        
         private void updatePChartsWidth() {
             pCharts.Width = pChartsParent.Width;
         }
@@ -753,33 +708,7 @@ namespace NmeaLogViewer {
             vScrlBrCharts.Value = -pCharts.Top;
         }
         
-        void VScrlBrChartsValueChanged(object sender, EventArgs e) {
-            pCharts.Top = -vScrlBrCharts.Value;
-        }
         
-        void CmbBxGridXLabelTypeSelectedIndexChanged(object sender, EventArgs e) {
-            txtBxUtcFormat.Enabled = _gridXLabelType != GridXLabelType.LineId;
-            RequestRefresh( true );
-        }
-        
-    }
-    
-    public class NodeSeries {
-        public List<float> DataX;
-        public List<float> DataY;
-        
-        public DictionaryLite Dict = new DictionaryLite();
-        
-        public NodeSeries( ref List<float> dataX, ref List<float> dataY ) {
-            this.DataX = dataX;
-            this.DataY = dataY;
-        }
-        
-        public NodeSeries( ref List<float> dataX, ref List<float> dataY, ref DictionaryLite dict ) {
-            this.DataX = dataX;
-            this.DataY = dataY;
-            this.Dict = dict;
-        }
     }
     
 }
