@@ -55,7 +55,7 @@ namespace NmeaLogViewer {
                 for ( int idx = 1; idx < grNames.Length; idx++ ) {
                     TreeNode nodeI = node.Nodes.Add( grNames[idx] );
                     try {
-                        List<float> dataY = rgx.Values[idx - 1];
+                        List<double> dataY = rgx.Values[idx - 1];
                         nodeI.Text = grNames[idx] + " [" + dataY.Count + "]";
                         DictionaryLite dict = rgx.Dictionary[idx - 1];
                         NodeSeries nodeSer = new NodeSeries( ref rgx.LineIds, ref dataY, ref dict );

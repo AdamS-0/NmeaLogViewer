@@ -11,17 +11,17 @@ using System.Collections.Generic;
 
 namespace NmeaLogViewer {
     public class NodeSeries {
-        public List<float> DataX;
-        public List<float> DataY;
+        public List<double> DataX;
+        public List<double> DataY;
         
         public DictionaryLite Dict = new DictionaryLite();
         
-        public NodeSeries(ref List<float> dataX, ref List<float> dataY) {
+        public NodeSeries(ref List<double> dataX, ref List<double> dataY) {
             this.DataX = dataX;
             this.DataY = dataY;
         }
         
-        public NodeSeries(ref List<float> dataX, ref List<float> dataY, ref DictionaryLite dict) {
+        public NodeSeries(ref List<double> dataX, ref List<double> dataY, ref DictionaryLite dict) {
             this.DataX = dataX;
             this.DataY = dataY;
             this.Dict = dict;

@@ -223,11 +223,11 @@ namespace NmeaLogViewer {
         private void clearRgxDataSets( ref List<RegexOption> rgxs ) {
             foreach ( RegexOption rgx in rgxs ) {
                 if ( rgx.LineIds != null )  { rgx.LineIds.Clear(); }
-                else                        { rgx.LineIds = new List<float>(); }
+                else                        { rgx.LineIds = new List<double>(); }
                 
                 int groupsNumber = rgx.rx.GetGroupNames().Length;
                 if ( rgx.Values == null ) {
-                    rgx.Values = new List<List<float>>( groupsNumber );
+                    rgx.Values = new List<List<double>>( groupsNumber );
                 } else {
                     for ( int idxListVal = 0; idxListVal < rgx.Values.Count; idxListVal++ ) {
                         if ( rgx.Values[idxListVal] == null ) { continue; }
@@ -250,7 +250,7 @@ namespace NmeaLogViewer {
                 }
                 
                 for ( int idx = 1; idx < groupsNumber; idx++ ) {
-                    rgx.Values.Add( new List<float>() );
+                    rgx.Values.Add( new List<double>() );
                     rgx.Dictionary.Add( new DictionaryLite() );
                 }
             }
@@ -262,7 +262,7 @@ namespace NmeaLogViewer {
                  ( idGrp < m.Groups.Count ) && ( ( idGrp - 1 ) < rgx.Values.Count );
                  idGrp++, idVal++ )
             {
-                float valGrp = 0;
+                double valGrp = 0;
                 string strVal = m.Groups[idGrp].ToString();
                 
                 if ( rgx.Dictionary[idVal].Name.Count > 0 ) {
@@ -270,10 +270,10 @@ namespace NmeaLogViewer {
                     rgx.Dictionary[idVal].FindKeyOrCreate( strVal, out valGrp );
                 } else {
                     try {
-                        valGrp = Convert.ToSingle( strVal.Replace('.', ',') );
+                        valGrp = Convert.ToDouble( strVal.Replace('.', ',') );
                     } catch {
                         /* Probably this is first not a number */
-                        float maxValYet = 0;
+                        double maxValYet = 0;
                         if ( rgx.Values[idVal].Count > 2 ) {
                             maxValYet = rgx.Values[idVal].Max();
                         }

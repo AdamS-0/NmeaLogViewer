@@ -304,7 +304,7 @@ namespace NmeaLogViewer {
                 Match match;
                 if ( ( match = _rgxGga.Match( nmeaLine.Nmea ) ).Success ) {
                     try {
-                        float utc   = Convert.ToSingle( match.Groups["Utc" ].Value.ToString().Replace('.', ',') );
+                        double utc   = Convert.ToSingle( match.Groups["Utc" ].Value.ToString().Replace('.', ',') );
                         int utcInt  = (int)utc;
                         _lastHour   = ( ( utcInt ) / 10000 ) % 100;
                         _lastMinute = ( ( utcInt ) / 100 ) % 100;
@@ -321,7 +321,7 @@ namespace NmeaLogViewer {
                         int month   = Convert.ToInt32(match.Groups["Month"  ].Value);
                         int day     = Convert.ToInt32(match.Groups["Day"    ].Value);
                         
-                        float utc   = Convert.ToSingle( match.Groups["Utc" ].Value.ToString().Replace('.', ',') );
+                        double utc   = Convert.ToSingle( match.Groups["Utc" ].Value.ToString().Replace('.', ',') );
                         int utcInt  = (int)utc;
                         _lastHour   = ( ( utcInt ) / 10000 ) % 100;
                         _lastMinute = ( ( utcInt ) / 100 ) % 100;

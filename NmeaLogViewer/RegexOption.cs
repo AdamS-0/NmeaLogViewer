@@ -25,8 +25,8 @@ namespace NmeaLogViewer {
         public Regex rx = new Regex("");
         public string NmeName = "";
         
-        public List<float> LineIds = new List<float>();
-        public List<List<float>> Values = new List<List<float>>();
+        public List<double> LineIds = new List<double>();
+        public List<List<double>> Values = new List<List<double>>();
         public List<DictionaryLite> Dictionary = new List<DictionaryLite>();
         
         public RegexOption() { }
@@ -58,12 +58,12 @@ namespace NmeaLogViewer {
                 rgo.NmeName = m.Groups["NmeName"].ToString();
                 rgo.rx = new Regex( m.Groups["rgxPattern"].Value, RegexOptions.Compiled );
                 
-                rgo.Values = new List<List<float>>();
+                rgo.Values = new List<List<double>>();
                 rgo.Dictionary = new List<DictionaryLite>();
                 
                 int groupsNumber = rgo.rx.GetGroupNames().Length;
                 for ( int idx = 0; idx < groupsNumber; idx++ ) {
-                    rgo.Values.Add( new List<float>() );
+                    rgo.Values.Add( new List<double>() );
                     rgo.Dictionary.Add( new DictionaryLite() );
                 }
                 
@@ -81,7 +81,7 @@ namespace NmeaLogViewer {
             NmeName = null;
             if ( LineIds != null ) { LineIds.Clear(); LineIds = null; }
             if ( Values != null ) {
-                foreach( List<float> valList in Values ) {
+                foreach( List<double> valList in Values ) {
                     if ( valList != null ) {
                         valList.Clear();
                     }
@@ -96,12 +96,12 @@ namespace NmeaLogViewer {
     
     public class DictionaryLite {
         public List<string> Name    = new List<string>();
-        public List<float>  Key     = new List<float>();
+        public List<double>  Key     = new List<double>();
         int keyId = 0;
         
         public DictionaryLite() { }
         
-        public bool FindKeyOrCreate(string keyName, out float keyValue, float maxValue = -1.0f ) {
+        public bool FindKeyOrCreate(string keyName, out double keyValue, double maxValue = -1.0f ) {
             bool foundDict = false;
             
             if ( keyId < ( (int)maxValue + 1 ) ) { keyId = (int)maxValue + 1; }

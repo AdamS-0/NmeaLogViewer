@@ -17,8 +17,8 @@ namespace NmeaLogViewer {
     /// Description of PlotEx.
     /// </summary>
     public partial class PlotEx : UserControl {
-        double _valMin = float.MaxValue;
-        double _valMax = float.MinValue;
+        double _valMin = double.MaxValue;
+        double _valMax = double.MinValue;
         double _mean = 0;
         double _stdDev = 0;
         int _noSamples = 0;
@@ -35,8 +35,8 @@ namespace NmeaLogViewer {
             set { plotMain = value; }
         }
         
-        private List<float> _histX = new List<float>();
-        private List<float> _histY = new List<float>();
+        private List<double> _histX = new List<double>();
+        private List<double> _histY = new List<double>();
         VisBox.Series _seriesHist;
         
         private bool _showHist = false;
@@ -54,7 +54,7 @@ namespace NmeaLogViewer {
             set {
                 _showStats = value;
                 _lblStatictics.Visible = _showStats;
-                UpdateStats( (float)plotMain.AxisLimitsX.Min, (float)plotMain.AxisLimitsX.Max );
+                UpdateStats( (double)plotMain.AxisLimitsX.Min, (double)plotMain.AxisLimitsX.Max );
                 _plotCursorMean.Show = _showStats;
             }
         }
@@ -130,19 +130,19 @@ namespace NmeaLogViewer {
                 "StdDev: " + _stdDev + "\n";
         }
         
-        public void UpdateHist(float tagXMin, float tagXMax) {
+        public void UpdateHist(double tagXMin, double tagXMax) {
             if ( _histGroupNo < 1 ) { _histGroupNo = 1; }
             
-            if ( _histX == null )   { _histX = new List<float>( _histGroupNo ); }
+            if ( _histX == null )   { _histX = new List<double>( _histGroupNo ); }
             else                    { _histX.Clear(); }
-            if ( _histY == null )   { _histY = new List<float>( _histGroupNo ); }
+            if ( _histY == null )   { _histY = new List<double>( _histGroupNo ); }
             else                    { _histY.Clear(); }
             
             for ( int idx = 0; idx < _histGroupNo; idx++ ) { _histX.Add( 0 ); }
             
-            float histGroupLength = (float)( ( plotMain.AxisLimitsY.Max - plotMain.AxisLimitsY.Min ) / ( _histGroupNo ) );
+            double histGroupLength = (double)( ( plotMain.AxisLimitsY.Max - plotMain.AxisLimitsY.Min ) / ( _histGroupNo ) );
             for ( int idx = 0; idx < _histGroupNo; idx++ ) {
-                _histY.Add( (float)( plotMain.AxisLimitsY.Min + histGroupLength*( idx + 0.5f ) ) );
+                _histY.Add( (double)( plotMain.AxisLimitsY.Min + histGroupLength*( idx + 0.5f ) ) );
             }
             
             plotHist.Title = " Hist [" + _histGroupNo + "]";
@@ -152,7 +152,7 @@ namespace NmeaLogViewer {
             if ( plotMain.Series[0].dataX.Count != plotMain.Series[0].dataY.Count ) { return; }
             
             if ( _showHist ) {
-                float dataXi = 0.0f, dataYi = 0.0f;
+                double dataXi = 0.0f, dataYi = 0.0f;
                 for ( int idx = 0; idx < plotMain.Series[0].dataX.Count; idx++ ) {
                     dataXi = plotMain.Series[0].dataX[idx];
                     if ( dataXi < tagXMin ) { continue; }
@@ -161,7 +161,7 @@ namespace NmeaLogViewer {
                     if ( dataYi < plotMain.AxisLimitsY.Min ) { continue; }
                     if ( dataYi > plotMain.AxisLimitsY.Max ) { continue; }
                     /* This data point is currently on a plot */
-                    float dY = (float)( plotMain.Series[0].dataY[idx] - plotMain.AxisLimitsY.Min );
+                    double dY = (double)( plotMain.Series[0].dataY[idx] - plotMain.AxisLimitsY.Min );
                     int grpId = (int)( dY / histGroupLength );
                     if ( grpId >= _histGroupNo  ) { grpId = _histGroupNo - 1; }
                     if ( grpId < 0              ) { grpId = 0; }
@@ -179,17 +179,17 @@ namespace NmeaLogViewer {
             if ( _showStats ) { UpdateStats( tagXMin, tagXMax ); }
         }
         
-        public void UpdateStats(float tagXMin, float tagXMax) {
+        public void UpdateStats(double tagXMin, double tagXMax) {
             if ( plotMain.Series == null ) { return; }
             if ( plotMain.Series.Count == 0 ) { return; }
             if ( plotMain.Series[0].dataX.Count != plotMain.Series[0].dataY.Count ) { return; }
             
-            _valMin = float.MaxValue;
-            _valMax = float.MinValue;
+            _valMin = double.MaxValue;
+            _valMax = double.MinValue;
             _mean = 0;
             _stdDev = 0;
             _noSamples = 0;
-            float dataXi = 0.0f, dataYi = 0.0f;
+            double dataXi = 0.0f, dataYi = 0.0f;
             double valI = 0;
             for ( int idx = 0; idx < plotMain.Series[0].dataX.Count; idx++ ) {
                 dataXi = plotMain.Series[0].dataX[idx];
@@ -209,7 +209,7 @@ namespace NmeaLogViewer {
             _mean /= _noSamples;
             _stdDev = Math.Sqrt( _stdDev/_noSamples - ( _mean * _mean ));
             
-            _plotCursorMean.Value = (float)_mean;
+            _plotCursorMean.Value = (double)_mean;
             UpdateLblStats();
         }
     }

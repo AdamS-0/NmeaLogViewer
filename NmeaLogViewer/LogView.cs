@@ -156,7 +156,7 @@ namespace NmeaLogViewer {
             if ( sender.GetType() != typeof(VisBox.Plot) ) { return; }
             /* This is Plot! */
             Plot plot = sender as Plot;
-            PointF cursorData = plot.GetCursorData(
+            PointD cursorData = plot.GetCursorData(
                 (Plot.PlotCursorBound)cmbBxCursorBound.SelectedIndex
                );
             cursorVert.Value = cursorData.X;
@@ -183,8 +183,8 @@ namespace NmeaLogViewer {
         
         private void HScrlBrViewValueChanged(object sender, EventArgs e) {
             if ( !_internalChange ) {
-                _axisLimitsX.Min = (float)( hScrlBrView.Value );
-                _axisLimitsX.Max = _axisLimitsX.Min + (float)( hScrlBrView.LargeChange );
+                _axisLimitsX.Min = (double)( hScrlBrView.Value );
+                _axisLimitsX.Max = _axisLimitsX.Min + (double)( hScrlBrView.LargeChange );
                 nudLineStart.Value = Math.Max( (int)_axisLimitsX.Min, nudLineStart  .Minimum );
                 nudLineStop .Value = Math.Min( (int)_axisLimitsX.Max, nudLineStop   .Maximum );
                 if ( !_internalChange ) { requestRefresh( forceRefresh: true); }
@@ -222,11 +222,11 @@ namespace NmeaLogViewer {
             
             int xMax = xMin + xDst;
             int xZoomPoint = ( xMax + xMin ) / 2;
-            float xZoomPointOffsetMin = 0.5f;
+            double xZoomPointOffsetMin = 0.5f;
             
-            if ( !float.IsNaN( cursorVert.Value ) ) {
+            if ( !double.IsNaN( cursorVert.Value ) ) {
                 xZoomPoint = (int)(cursorVert.Value );
-                xZoomPointOffsetMin = (float)( xZoomPoint - xMin ) / xDst;
+                xZoomPointOffsetMin = (double)( xZoomPoint - xMin ) / xDst;
             }
             
             if ( LCtrlPressed ) {
@@ -253,8 +253,8 @@ namespace NmeaLogViewer {
             hScrlBrView .Value = Math.Max( (int)xMin, hScrlBrView .Minimum);
             hScrlBrView .LargeChange = (int)xDst;
             
-            _axisLimitsX.Min = (float)( hScrlBrView.Value );
-            _axisLimitsX.Max = _axisLimitsX.Min + (float)( hScrlBrView.LargeChange );
+            _axisLimitsX.Min = (double)( hScrlBrView.Value );
+            _axisLimitsX.Max = _axisLimitsX.Min + (double)( hScrlBrView.LargeChange );
             nudLineStart.Value = Math.Max( (int)_axisLimitsX.Min, nudLineStart.Minimum );
             nudLineStop .Value = Math.Min( (int)_axisLimitsX.Max, nudLineStop.Maximum );
             _internalChange = false;
@@ -493,7 +493,7 @@ namespace NmeaLogViewer {
                     }
                     
                     if ( chkBxPlotDiff.Checked ) {
-                        List<float> dataDiffY = new List<float>(nodeSer.DataY.Count);
+                        List<double> dataDiffY = new List<double>(nodeSer.DataY.Count);
                         dataDiffY.Add(0);
                         for ( int idx = 1; idx < nodeSer.DataY.Count; idx++ ) {
                             dataDiffY.Add( nodeSer.DataY[idx] - nodeSer.DataY[idx - 1] );
@@ -552,7 +552,7 @@ namespace NmeaLogViewer {
             plotHist.gridXminor.ScaleFactor  = 0.5f;
         }
         
-        private void calculateAxisLimitsY( ref double yLimMin, ref double yLimMax, ref List<float> dataY ) {
+        private void calculateAxisLimitsY( ref double yLimMin, ref double yLimMax, ref List<double> dataY ) {
             double fMin = 0.0f, fMax = 0.0f;
             
             if ( dataY.Count > 0 ) {
@@ -568,7 +568,7 @@ namespace NmeaLogViewer {
             yLimMin = fMin; yLimMax = fMax;
         }
         
-        private VisBox.Plot addNewPlot( ref List<float> dataX, ref List<float> dataY, ref bool isFirstPlot, string plotTitle = "" ) {
+        private VisBox.Plot addNewPlot( ref List<double> dataX, ref List<double> dataY, ref bool isFirstPlot, string plotTitle = "" ) {
             if ( dataX == null ) { return null; }
             if ( dataY == null ) { return null; }
             if ( dataX.Count != dataY.Count ) { return null; }
@@ -673,7 +673,7 @@ namespace NmeaLogViewer {
                 try {
                     plotEx.plot.Draw(chkBxRequiredRefreshEverytime.Checked | _requiredRefreshForce);
                     if ( _requiredRefreshForce ) {
-                        plotEx.UpdateHist( (float)plotEx.plot.AxisLimitsX.Min, (float)plotEx.plot.AxisLimitsX.Max );
+                        plotEx.UpdateHist( (double)plotEx.plot.AxisLimitsX.Min, (double)plotEx.plot.AxisLimitsX.Max );
                     }
                     plotEx.plotHist.Draw(chkBxRequiredRefreshEverytime.Checked | _requiredRefreshForce);
                 } catch {}
