@@ -14,6 +14,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 
+## [0.13.0] 2026-12-16
+
+### Added
+- zoom in/out on selected plot with mouse wheel
+- moving of plot with LMB
+- auto switch of datetime format to "yyyy.MM.dd HH:mm:ss.fff" when detected more than one day in timestamps
+
+
 ## [0.12.1] 2026-12-15
 
 ### Fixed

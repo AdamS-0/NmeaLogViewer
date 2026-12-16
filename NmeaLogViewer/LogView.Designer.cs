@@ -97,10 +97,10 @@ namespace NmeaLogViewer
             this.cmbBxCursorBound = new System.Windows.Forms.ToolStripComboBox();
             this.lblCursorData = new System.Windows.Forms.ToolStripLabel();
             this.lblRefreshTime = new System.Windows.Forms.ToolStripLabel();
-            this.txtBxUtcFormat = new System.Windows.Forms.ToolStripTextBox();
-            this.toolTip1 = new System.Windows.Forms.ToolTip(this.components);
             this.tlLblGridXLabelType = new System.Windows.Forms.ToolStripLabel();
             this.cmbBxGridXLabelType = new System.Windows.Forms.ToolStripComboBox();
+            this.txtBxUtcFormat = new System.Windows.Forms.ToolStripTextBox();
+            this.toolTip1 = new System.Windows.Forms.ToolTip(this.components);
             this.grpBxDataSelector.SuspendLayout();
             this.grpBxOptions.SuspendLayout();
             this.panel3.SuspendLayout();
@@ -430,14 +430,6 @@ namespace NmeaLogViewer
             this.lblRefreshTime.Text = "0:00:00.160";
             this.lblRefreshTime.ToolTipText = "Rendering time of last char sets, format \"HH:MM:ss.fff\"";
             // 
-            // txtBxUtcFormat
-            // 
-            this.txtBxUtcFormat.Enabled = false;
-            this.txtBxUtcFormat.Name = "txtBxUtcFormat";
-            this.txtBxUtcFormat.Size = new System.Drawing.Size(100, 25);
-            this.txtBxUtcFormat.Text = "HH:mm:ss.fff";
-            this.txtBxUtcFormat.ToolTipText = "Utc format:\r\ndefault: HH:mm:ss.fff -> 12:34:56.789\r\nyyyy.MM.dd HH:mm:ss.fff";
-            // 
             // tlLblGridXLabelType
             // 
             this.tlLblGridXLabelType.Name = "tlLblGridXLabelType";
@@ -450,6 +442,14 @@ namespace NmeaLogViewer
             this.cmbBxGridXLabelType.Size = new System.Drawing.Size(80, 25);
             this.cmbBxGridXLabelType.ToolTipText = "Bounding settings";
             this.cmbBxGridXLabelType.SelectedIndexChanged += new System.EventHandler(this.CmbBxGridXLabelTypeSelectedIndexChanged);
+            // 
+            // txtBxUtcFormat
+            // 
+            this.txtBxUtcFormat.Enabled = false;
+            this.txtBxUtcFormat.Name = "txtBxUtcFormat";
+            this.txtBxUtcFormat.Size = new System.Drawing.Size(100, 23);
+            this.txtBxUtcFormat.Text = "HH:mm:ss.fff";
+            this.txtBxUtcFormat.ToolTipText = "Utc format:\r\ndefault: HH:mm:ss.fff -> 12:34:56.789\r\nyyyy.MM.dd HH:mm:ss.fff";
             // 
             // LogView
             // 

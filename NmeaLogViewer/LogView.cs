@@ -38,7 +38,7 @@ namespace NmeaLogViewer {
         private int _linesNo = 0;
         private Timer _timerRefresh = new Timer();
         private bool _internalChange = false;
-        private bool _lastPressedLShift = false;
+        private bool _cursorModifiedPreviously = false;
         private bool _requiredRefresh = false;
         private bool _requiredRefreshForce = false;
         private DateTime _requestRefreshStart = DateTime.Now;
@@ -47,6 +47,13 @@ namespace NmeaLogViewer {
         private GridXLabelType _gridXLabelType {
             get { return (GridXLabelType)cmbBxGridXLabelType.SelectedIndex; }
         }
+        private PointD _lastCursorData = null;
+        private Point _mousePositionAtMouseDown = new Point();
+        private bool _mouseDownNow = false;
+        private bool _mouseDownMoved = false;
+        private VisBox.Plot _mouseDownOnPlot = null;
+        private VisBox.PointD _axisLimsMinsAtStart = null;
+        private VisBox.PointD _axisLimsMaxsAtStart = null;
         #endregion
         
         enum GridXLabelType {
@@ -103,6 +110,7 @@ namespace NmeaLogViewer {
             _timerRefresh.Interval = 50;
             _timerRefresh.Tick += _timerRefresh_Tick;
             _timerRefresh.Start();
+            calculateTimeFormatter();
         }
         #endregion
         
@@ -150,6 +158,7 @@ namespace NmeaLogViewer {
             if ( plot.Tag == null ) { return; }
             if ( plot.Tag.GetType() != typeof(PlotEx) ) { return; }
             ((PlotEx)(plot.Tag)).PlotCursorHor.Show = false;
+            _lastCursorData = null;
         }
         
         private void plot_MouseMove(object sender, MouseEventArgs e) {
@@ -175,10 +184,30 @@ namespace NmeaLogViewer {
             if ( plot.Tag == null ) { return; }
             if ( plot.Tag.GetType() != typeof(PlotEx) ) { return; }
             ((PlotEx)(plot.Tag)).PlotCursorHor.Value = cursorData.Y;
+            _lastCursorData = cursorData;
+            _mouseDownMoved = true;
         }
         
         private void plot_MouseWheel(object sender, MouseEventArgs e) {
-            OnScroll( e.Delta );
+            OnScroll( sender, e.Delta );
+        }
+        
+        void plot_MouseDown(object sender, MouseEventArgs e) {
+            if ( sender == null ) { return; }
+            if ( sender.GetType() != typeof( VisBox.Plot ) ) { return; }
+            if ( _mouseDownNow ) { return; }
+            
+            _mousePositionAtMouseDown = MousePosition;
+            _mouseDownNow = true;
+            _mouseDownOnPlot = sender as VisBox.Plot;
+            
+            _axisLimsMinsAtStart = new PointD( _mouseDownOnPlot.AxisLimitsX.Min, _mouseDownOnPlot.AxisLimitsY.Min );
+            _axisLimsMaxsAtStart = new PointD( _mouseDownOnPlot.AxisLimitsX.Max, _mouseDownOnPlot.AxisLimitsY.Max );
+        }
+        
+        void plot_MouseUp(object sender, MouseEventArgs e) {
+            _mouseDownNow = false;
+            _mouseDownOnPlot = null;
         }
         
         private void HScrlBrViewValueChanged(object sender, EventArgs e) {
@@ -192,10 +221,10 @@ namespace NmeaLogViewer {
         }
         
         private void hScrlBr_mouseWheel(object sender, MouseEventArgs e) {
-            OnScroll( e.Delta, false, scrollHorizontal: true );
+            OnScroll( sender, e.Delta, false, scrollHorizontal: true );
         }
         
-        private void OnScroll(int mouseWheelDelta, bool scrollVertical = false, bool scrollHorizontal = false) {
+        private void OnScroll(object sender, int mouseWheelDelta, bool scrollVertical = false, bool scrollHorizontal = false) {
             bool LShiftPressed = false;
             
             if ( GetAsyncKeyState( Keys.LShiftKey ) != 0 ) { LShiftPressed = true; }
@@ -208,7 +237,7 @@ namespace NmeaLogViewer {
                 OnScroll_horizontal( mouseWheelDelta );
             } else {
                 /* MouseWheel operates on vertical axis */
-                OnScroll_vertical( mouseWheelDelta );
+                OnScroll_vertical( sender, mouseWheelDelta );
             }
             
         }
@@ -261,16 +290,39 @@ namespace NmeaLogViewer {
             requestRefresh( forceRefresh: true);
         }
         
-        private void OnScroll_vertical(int mouseWheelDelta) {
-            int newVScrlValue = vScrlBrCharts.Value;
-            int delta = mouseWheelDelta > 0 ? -1 : 1;
-            newVScrlValue += ( delta * pChartsParent.Height )/6;
+        private void OnScroll_vertical(object sender, int mouseWheelDelta) {
+            bool LCtrlPressed = false;
+            if( GetAsyncKeyState( Keys.LControlKey  ) != 0 ) { LCtrlPressed = true; }
             
-            int upperLimit = vScrlBrCharts.Maximum - pChartsParent.Height;
-            if ( newVScrlValue >= upperLimit ) { newVScrlValue = upperLimit; }
-            if ( newVScrlValue < 0 ) { newVScrlValue = 0; }
-            vScrlBrCharts.Value = newVScrlValue;
-            
+            if ( LCtrlPressed ) {
+                /* Scroll on sneder's axisLimitsY */
+                if ( sender == null ) { return; }
+                if ( sender.GetType() != typeof(VisBox.Plot) ) { return; }
+                VisBox.Plot plot = sender as VisBox.Plot;
+                if ( plot.AxisLimitsY == null ) { return; }
+                if ( _lastCursorData == null ) { return; }
+                if ( double.IsNaN( _lastCursorData.Y ) ) { return; }
+                if ( double.IsInfinity( _lastCursorData.Y ) ) { return; }
+                
+                double yDst = plot.AxisLimitsY.Max - plot.AxisLimitsY.Min;
+                double yCursorMinOffset = ( _lastCursorData.Y - plot.AxisLimitsY.Min ) / yDst;
+                
+                /* Zoom in/out */
+                if ( mouseWheelDelta < 0 )  { yDst = ( yDst * 11 ) / 10; }
+                else                        { yDst = ( yDst *  9 ) / 10; }
+                plot.AxisLimitsY.Min = _lastCursorData.Y - yDst * yCursorMinOffset;
+                plot.AxisLimitsY.Max = plot.AxisLimitsY.Min + yDst;
+                requestRefresh( forceRefresh: true);
+            } else {
+                int newVScrlValue = vScrlBrCharts.Value;
+                int delta = mouseWheelDelta > 0 ? -1 : 1;
+                newVScrlValue += ( delta * pChartsParent.Height )/6;
+                
+                int upperLimit = vScrlBrCharts.Maximum - pChartsParent.Height;
+                if ( newVScrlValue >= upperLimit ) { newVScrlValue = upperLimit; }
+                if ( newVScrlValue < 0 ) { newVScrlValue = 0; }
+                vScrlBrCharts.Value = newVScrlValue;
+            }
         }
         
         private void plotEx_lblStatictics_SizeChanged(object sender, EventArgs e) {
@@ -348,7 +400,7 @@ namespace NmeaLogViewer {
         }
         
         private void VScrlBrCharts_mouseWheel(object sender, MouseEventArgs e) {
-            OnScroll( e.Delta, scrollVertical: true );
+            OnScroll( sender, e.Delta, scrollVertical: true );
         }
         
         private void VScrlBrChartsValueChanged(object sender, EventArgs e) {
@@ -361,6 +413,20 @@ namespace NmeaLogViewer {
         }
         #endregion
         
+        private void calculateTimeFormatter() {
+            if ( _timestamps == null ) { return; }
+            if ( _timestamps.FoundAnyTimestamps() ) {
+                DateTime tLow, tHigh;
+                
+                TimeSpan span = _timestamps.GetTimespan(out tLow, out tHigh);
+                if ( span.TotalSeconds <= 0 ) { return; }
+                tLow = tLow.Subtract( new TimeSpan( tLow.Ticks % new TimeSpan(24,0,0).Ticks ) );
+                if ( (tHigh - tLow).TotalHours >= 24 ) {
+                    txtBxUtcFormat.Text = "yyyy.MM.dd HH:mm:ss.fff";
+                }
+            }
+        }
+        
         private void propagateCheck(TreeNode node, bool newState) {
             for ( int idxChild = 0; idxChild < node.Nodes.Count; idxChild++ ) {
                 node.Nodes[idxChild].Checked = newState;
@@ -370,19 +436,51 @@ namespace NmeaLogViewer {
             }
         }
         
+        private void tryPlotMove() {
+            if ( !_mouseDownNow ) { return; }
+            if ( _mouseDownOnPlot == null ) { return; }
+            Point deltaMouse = new Point(
+                MousePosition.X - _mousePositionAtMouseDown.X,
+                MousePosition.Y - _mousePositionAtMouseDown.Y );
+            
+            if ( !_mouseDownMoved ) { return; }
+            _mouseDownMoved = false;
+            
+            Rectangle canvas = _mouseDownOnPlot.GetCanvasSizePx();
+            double scaleX = (_mouseDownOnPlot.AxisLimitsX.Max - _mouseDownOnPlot.AxisLimitsX.Min) / (double)canvas.Width;
+            double scaleY = (_mouseDownOnPlot.AxisLimitsY.Max - _mouseDownOnPlot.AxisLimitsY.Min) / (double)canvas.Height;
+            
+            double axDeltaX = deltaMouse.X * scaleX;
+            double axDeltaY = deltaMouse.Y * scaleY;
+            
+            _mouseDownOnPlot.AxisLimitsX.Min = _axisLimsMinsAtStart.X - axDeltaX;
+            _mouseDownOnPlot.AxisLimitsX.Max = _axisLimsMaxsAtStart.X - axDeltaX;
+            
+            _mouseDownOnPlot.AxisLimitsY.Min = _axisLimsMinsAtStart.Y + axDeltaY;
+            _mouseDownOnPlot.AxisLimitsY.Max = _axisLimsMaxsAtStart.Y + axDeltaY;
+            requestRefresh( forceRefresh: true );
+        }
+        
         private void updateCursor() {
             bool LCtrlPressed = false;
             bool LShiftPressed = false;
             
             if( GetAsyncKeyState( Keys.LShiftKey ) != 0 ) { LShiftPressed = true; }
+            if ( GetAsyncKeyState( Keys.LControlKey  ) != 0 ) { LCtrlPressed = true; }
             
-            if ( LShiftPressed ) {
-                if ( GetAsyncKeyState( Keys.LControlKey  ) != 0 ) { LCtrlPressed = true; }
+            if ( _mouseDownNow ) {
+                Cursor = Cursors.NoMove2D;
+                _cursorModifiedPreviously = true;
+            } else if ( LShiftPressed ) {
                 Cursor = LCtrlPressed ? Cursors.SizeWE : Cursors.NoMoveHoriz;
-            } else {
-                if ( _lastPressedLShift ) { Cursor = Cursors.Arrow; }
+                _cursorModifiedPreviously = true;
+            } else if ( LCtrlPressed ) {
+                Cursor = Cursors.SizeNS;
+                _cursorModifiedPreviously = true;
+            } else if ( _cursorModifiedPreviously ) {
+                Cursor = Cursors.Arrow;
+                _cursorModifiedPreviously = false;
             }
-            _lastPressedLShift = LShiftPressed;
         }
         
         private void updateGridX() {
@@ -619,7 +717,9 @@ namespace NmeaLogViewer {
             pCharts.Controls.Add( plotEx );
             plotEx.BringToFront();
             plotEx.Resize += Plot_SizeChanged;
-            plot.MouseWheel += plot_MouseWheel;;
+            plot.MouseWheel += plot_MouseWheel;
+            plot.MouseDown += plot_MouseDown;
+            plot.MouseUp += plot_MouseUp;
             
             Splitter splitter = new Splitter();
             pCharts.Controls.Add( splitter );
@@ -642,6 +742,7 @@ namespace NmeaLogViewer {
         }
         
         private void _timerRefresh_Tick(object sender, EventArgs e) {
+            tryPlotMove();
             updateCursor();
             if ( !_requiredRefresh ) { return; }
             

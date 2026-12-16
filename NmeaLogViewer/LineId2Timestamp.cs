@@ -56,6 +56,23 @@ namespace NmeaLogViewer {
             _lastMillis = 0;
         }
         
+        public bool FoundAnyTimestamps() {
+            if ( _timestamps == null ) { return false; }
+            return _timestamps.Count > 0;
+        }
+        
+        public TimeSpan GetTimespan( out DateTime timestampLow, out DateTime timestampHigh ) {
+            TimeSpan _span = new TimeSpan(0, 0, 0);
+            timestampLow = new DateTime();
+            timestampHigh = new DateTime();
+            if ( _timestamps == null ) { return _span; }
+            if ( _timestamps.Count < 2 ) { return _span; }
+            timestampLow = _timestamps[0];
+            timestampHigh = _timestamps[_timestamps.Count - 1];
+            _span = timestampHigh - timestampLow;
+            return _span;
+        }
+        
         public DateTime GetTimestampFromLineId(int lineId) {
             DateTime timestamp = new DateTime();
             for ( int idx = 0; idx < _lineIds.Count; idx++ ) {
